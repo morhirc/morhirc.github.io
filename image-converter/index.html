@@ -1431,7 +1431,15 @@ async function acceptPdfFile(file){
  $('pdfName').textContent=file.name;$('pdfPreviewStatus').textContent='PDFを読み込み中…';
  try{
   const lib=await loadPdfJS();const bytes=new Uint8Array(await file.arrayBuffer());
-  const task=lib.getDocument({data:bytes,useSystemFonts:true});const doc=await task.promise;
+  // 日本語CIDフォント（Adobe-Japan1等）の文字対応表をPDF.jsの配布先から取得します。
+  const pdfAssetBase='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+  const task=lib.getDocument({
+   data:bytes,
+   useSystemFonts:true,
+   cMapUrl:pdfAssetBase+'cmaps/',
+   cMapPacked:true,
+   standardFontDataUrl:pdfAssetBase+'standard_fonts/'
+  });const doc=await task.promise;
   if(token!==pdfLoadToken){doc.destroy();return;}
   pdfDocument=doc;pdfPageCount=doc.numPages;pdfPreviewPage=1;
   $('pdfPages').value='すべて';render();updatePdfConvertAvailability();await showPdfPreview();

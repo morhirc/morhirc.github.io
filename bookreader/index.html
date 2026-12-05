@@ -115,6 +115,37 @@
   #reader #gestureLayer { touch-action: none; }
 }
 </style>
+
+<style id="bookreader-compact-landing-v16">
+/* 開始画面のみ。リーダーの描画・操作処理には変更を加えません。 */
+@media (min-width:881px) {
+  .landing .hero {
+    width:min(850px, calc(100% - 40px));
+    margin:72px auto 30px;
+    padding:0 10px;
+    display:grid;
+    grid-template-columns:minmax(0, 1fr) minmax(0, 1.08fr);
+    gap:18px;
+    align-items:center;
+  }
+  .landing .landing-copy {max-width:none;min-width:0;}
+  .landing .hero h1 {font-size:clamp(26px,2.15vw,34px);letter-spacing:-.045em;white-space:normal;line-height:1.35;margin:0 0 20px;}
+  .landing .hero-copy {font-size:14px;line-height:1.9;margin:0;}
+  .landing .upload-zone {min-height:335px;padding:24px 18px;border-radius:18px;}
+  .landing .book-illustration {width:73px;height:71px;margin-bottom:10px;}
+  .landing .upload-zone h2 {font-size:18px;margin:4px 0 15px;}
+  .landing .upload-zone .primary {font-size:17px;padding:12px 31px;}
+  .landing .upload-note {margin:12px 0 9px;font-size:12px;}
+  .landing .secondary {padding:8px 12px;font-size:12px;}
+  .landing .format-note {font-size:11px;margin:12px 0 3px;}
+  .landing .privacy-note {font-size:10px;margin:2px 0 0;}
+}
+@media (max-width:880px) {
+  .landing .hero {max-width:570px;margin:18px auto 20px;gap:20px;}
+  .landing .hero h1 {white-space:normal;font-size:clamp(27px,5vw,36px);}
+  .landing .upload-zone {min-height:300px;}
+}
+</style>
 </head>
 <body>
 <header class="site-header" id="siteHeader">
@@ -150,10 +181,8 @@
 <main class="landing" id="landing">
   <div class="hero">
     <section class="landing-copy">
-      <div class="eyebrow">morhirc Bookリーダー</div>
-      <h1>読むことに、画面を。</h1>
-      <p class="hero-lead">漫画も、小説も、ブラウザで。</p>
-      <p class="hero-copy">メニューを隠して、作品を画面いっぱいに。<br>見開きもスクロールも、思いどおりに閲覧できます。</p>
+      <h1>電子書籍をブラウザで閲覧</h1>
+      <p class="hero-copy">PC内の画像・ZIP・RARなどの圧縮ファイルや、PDF・EPUBを表示できます。<br>見開き表示や縦・横スクロールにも対応しています。</p>
     </section>
     <section class="upload-zone" id="uploadZone" aria-label="ファイルを開く">
       <svg class="book-illustration" viewBox="0 0 128 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M64 99C48 88 31 86 13 89V25C32 22 48 27 64 38C79 27 96 22 115 25V89C97 86 80 88 64 99Z" fill="#E7F1FF" stroke="#4388FA" stroke-width="4" stroke-linejoin="round"/><path d="M64 38V99M25 39c10-1 18 1 28 7M25 51c10-1 18 1 28 7M75 46c9-6 18-8 28-7M75 58c9-6 18-8 28-7" stroke="#4388FA" stroke-width="3" stroke-linecap="round"/><path d="M15 99C34 94 49 98 64 108C79 98 94 94 113 99" stroke="#A6C8FC" stroke-width="4" stroke-linecap="round"/></svg>

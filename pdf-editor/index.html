@@ -344,6 +344,47 @@ body.editor-open header #pageRotateScope{background:white;border:1px solid #cbd6
   #printBrochure .pb-foot strong{color:#516a91;font-weight:700}
 }
 </style>
+<style id="morhirc-landing-compact-v3">
+/* 初期画面のみ調整。PDF編集画面と印刷用紙面には影響させない。 */
+@media screen and (min-width: 851px) {
+  #landing .landing-hero {
+    width: min(760px, calc(100% - 36px));
+    grid-template-columns: minmax(0, 350fr) minmax(0, 410fr);
+    column-gap: 8px;
+    padding: 28px 0;
+    transform: translateY(-95px);
+  }
+  #landing .landing-copy h1 {
+    margin-top: 0;
+    font-size: clamp(34px, 2.65vw, 42px);
+    letter-spacing: -.035em;
+  }
+  #landing .landing-lead { font-size: clamp(19px, 1.65vw, 23px); }
+  #landing .landing-copy .landing-description { font-size: 14px; line-height: 1.7; }
+  #landing .landing-features { gap: 9px; }
+  #landing .landing-features strong { font-size: 13px; }
+  #landing .landing-upload {
+    min-height: 320px;
+    padding: 24px 16px;
+    border-radius: 17px;
+  }
+  #landing .landing-file-art { margin-bottom: 8px; }
+  #landing .landing-file-art svg { width: 65px; height: 78px; }
+  #landing .landing-upload h2 { font-size: 18px; margin-bottom: 17px; }
+  #landing .landing-upload .primary { font-size: 20px; padding: 14px 36px; }
+  #landing .landing-drop-text { font-size: 13px; margin-top: 13px; }
+  #landing .landing-upload-note { margin-top: 15px; font-size: 11px; }
+}
+@media screen and (min-width: 851px) and (max-height: 670px) {
+  #landing .landing-hero { padding-block: 14px; transform: translateY(-28px); }
+  #landing .landing-upload { min-height: 275px; }
+}
+@media screen and (max-width: 850px) {
+  #landing .landing-hero { max-width: 670px; }
+  #landing .landing-copy h1 { margin-top: 0; }
+  #landing .landing-upload { min-height: 280px; }
+}
+</style>
 </head><body><header><a class="brand" href="#" id="homeLink">▧ morhirc PDF エディター</a><div class="site-menu" id="siteMenu">
   <button type="button" class="menu-toggle" id="menuToggle" aria-label="メニューを開く" aria-expanded="false" aria-controls="menuPopover" title="メニュー">≡</button>
   <div class="menu-popover hidden" id="menuPopover" aria-label="サイトメニュー">
@@ -354,7 +395,7 @@ body.editor-open header #pageRotateScope{background:white;border:1px solid #cbd6
   </div>
 </div></header>
 <section id="landing"><div class="landing-hero">
-<div class="landing-copy"><div class="landing-eyebrow">morhirc PDF エディター</div><h1>PDFを自由に編集。</h1><p class="landing-lead">ここまでできて、完全無料。</p><p class="landing-description">登録不要。使いたいフォントも、文字の細かな調整も。<br class="desktop-only">高機能な編集を、ブラウザでそのまま。</p>
+<div class="landing-copy"><h1>PDFを自由に編集。</h1><p class="landing-description">登録不要。使いたいフォントも、文字の細かな調整も。<br class="desktop-only">高機能な編集を、ブラウザでそのまま。</p>
 <ul class="landing-features">
 <li><span class="feature-check" aria-hidden="true">✓</span><strong>豊富なフォントと0.1pt単位の細かな調整</strong></li>
 <li><span class="feature-check" aria-hidden="true">✓</span><strong>文字・画像・図形・手書き編集</strong></li>

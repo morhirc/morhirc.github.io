@@ -221,6 +221,99 @@ header .site-menu{margin-left:0}
   #landing { margin-top: 40px; }
 }
 </style>
+<style id="morhirc-unified-compact-landings-v34">
+/* 初期画面のみ共通化。変換後のワークスペースと既存の操作処理には影響させない。 */
+main:has(> #landing:not(.hidden)),
+main:has(> #pdfLanding:not(.hidden)),
+main:has(> #epubLanding:not(.hidden)) {
+  max-width: 940px;
+  padding: 40px 18px 28px;
+  min-height: 0;
+}
+#landing, #pdfLanding, #epubLanding {
+  width: 100%;
+  margin: 0 auto !important;
+  text-align: center;
+}
+#landing > h1, #pdfLanding > h1, #epubLanding > h1 {
+  margin: 0 0 12px;
+  font-size: clamp(25px, 3vw, 36px);
+  line-height: 1.35;
+}
+#landing > .intro, #pdfLanding > .intro, #epubLanding > .intro {
+  font-size: 15px;
+  line-height: 1.85;
+  min-height: 58px;
+  margin: 0 auto 25px !important;
+  max-width: 820px;
+}
+#landing > .drop, #pdfLanding > .drop, #epubLanding > .drop {
+  width: min(100%, 670px);
+  min-height: 260px;
+  margin: 0 auto !important;
+  padding: 24px 16px;
+  background: #fff;
+  border: 2px dashed #b9d0f5;
+  border-radius: 16px;
+  gap: 12px;
+  cursor: pointer;
+}
+#landing > .drop:hover, #pdfLanding > .drop:hover, #epubLanding > .drop:hover,
+#landing > .drop.over, #pdfLanding > .drop.over, #epubLanding > .drop.over {
+  background: #f7faff;
+  border-color: #4388fa;
+}
+#landing > .drop > .symbol, #pdfLanding > .drop > .symbol, #epubLanding > .drop > .symbol {
+  font-size: 43px;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+#landing > .drop .primary, #pdfLanding > .drop .primary, #epubLanding > .drop .primary {
+  font-size: 23px;
+  padding: 17px 38px;
+  min-height: 62px;
+  min-width: 240px;
+  border-radius: 11px;
+}
+#landing > .drop .hint, #pdfLanding > .drop .hint, #epubLanding > .drop .hint {
+  font-size: 15px;
+  line-height: 1.6;
+}
+#landing .image-picker-actions { gap: 12px; }
+#landing .folder-pick { min-height: 48px; font-size: 14px; padding: 11px 15px; }
+#landing #imageLandingStatus:empty { display: none; }
+#pdfLanding > .preview-note, #epubLanding > .preview-note {
+  max-width: 670px;
+  margin: 13px auto 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+#pdfLanding > .status, #epubLanding > .status { margin: 8px auto 0; }
+@media (max-width:750px) {
+  main:has(> #landing:not(.hidden)),
+  main:has(> #pdfLanding:not(.hidden)),
+  main:has(> #epubLanding:not(.hidden)) { padding: 26px 14px 24px; }
+  #landing > .intro, #pdfLanding > .intro, #epubLanding > .intro {
+    font-size: 13px;
+    min-height: 0;
+    margin-bottom: 20px !important;
+  }
+  #landing > .drop, #pdfLanding > .drop, #epubLanding > .drop {
+    min-height: 225px;
+    padding: 22px 12px;
+  }
+  #landing > .drop .primary, #pdfLanding > .drop .primary, #epubLanding > .drop .primary {
+    min-width: 0;
+    width: min(100%, 270px);
+    font-size: 20px;
+    padding: 14px 17px;
+    min-height: 54px;
+  }
+  #landing .image-picker-actions { flex-direction: column; width: min(100%, 270px); }
+  #landing .folder-pick { width: 100%; }
+  #landing > .drop .hint, #pdfLanding > .drop .hint, #epubLanding > .drop .hint { font-size: 13px; }
+}
+</style>
 </head><body>
 <header><a class="app" href="#" id="start-over" title="画像選択画面に戻る">▧ morhirc 画像変換ツール</a>
 <div class="header-controls" aria-label="変換の設定">
@@ -400,7 +493,7 @@ header .site-menu{margin-left:0}
 </div><label id="quality-row">画質 <input id="quality" type="range" min="1" max="100" value="100"><output id="qout">100%</output></label><div class="field"><label for="target">目標サイズ</label><input id="target" type="number" min="1" step="1" placeholder="現在の容量"><select id="targetunit" aria-label="目標サイズの単位"><option value="1024">KB</option><option value="1048576">MB</option></select></div><div class="help" id="estimate-note">変換後の容量を計算します。</div><div class="help hidden" id="avif-engine-note">目標サイズは容量の上限です。画質や画像内容によっては指定値より小さくなります。AVIFはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。</div><div class="help hidden" id="heic-engine-note">HEICはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。</div><div class="help hidden" id="bmp-engine-note">BMPは24bit・非圧縮形式です。画質調整はできません。透明部分は白色になります。目標サイズを指定した場合は画像の解像度を縮小して上限以内にします。</div><div class="help hidden" id="tiff-engine-note">TIFFは24bit RGB・非圧縮形式です。画質調整はありません。透明部分は白色になります。目標容量に応じて解像度を縮小します。</div><div class="help hidden" id="jxl-engine-note">JXL（JPEG XL）はブラウザ内のWebAssemblyで変換します。画質100%は可逆圧縮のため、99%台との間で容量が大きく変化する場合があります。目標容量は上限値です。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。Chromeなどでは出力したJXL画像を直接表示できない場合があります。</div><div class="field"><label for="maxwidth">幅 (px)</label><input id="maxwidth" type="number" min="1" placeholder="現在のpx"></div><div class="field"><label for="maxheight">高さ (px)</label><input id="maxheight" type="number" min="1" placeholder="現在のpx"></div><div class="field"><label for="resizepercent">縮小率 (%)</label><input id="resizepercent" type="number" min="1" max="100" step="1" value="100"><span class="help">1%単位</span></div><label><input id="aspect" type="checkbox" checked> 縦横比を維持する</label><div class="help">サイズ指定時は縮小します。目標容量に応じてさらに縮小する場合があります。</div></div><button class="primary" id="convert" type="button" disabled>画像を変換する</button><div class="status" id="status" role="status"></div></aside></div></section>
 <input id="fileinput" type="file" accept="image/*,.heic,.heif,.jxl,.tif,.tiff" multiple>
 <input id="folderinput" type="file" webkitdirectory directory multiple>
-<input id="pdfFileInput" type="file" accept="application/pdf,.pdf"><input id="epubFileInput" type="file" accept="application/epub+zip,.epub"><div class="feature-row"><span>✓ 完全無料・登録不要</span><span>✓ 複数画像を一括変換</span><span>✓ 画像は外部送信しません</span></div></main>
+<input id="pdfFileInput" type="file" accept="application/pdf,.pdf"><input id="epubFileInput" type="file" accept="application/epub+zip,.epub"></main>
 <div class="feature-details-backdrop hidden" id="featureDetailsBackdrop">
   <section class="feature-details-dialog" role="dialog" aria-modal="true" aria-labelledby="featureDetailsTitle" tabindex="-1">
     <div class="feature-details-heading"><div><span class="feature-details-eyebrow">morhirc 画像変換ツール</span><h2 id="featureDetailsTitle">主な機能</h2></div><button type="button" class="feature-details-close" id="featureDetailsClose" aria-label="機能一覧を閉じる">×</button></div>

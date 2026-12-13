@@ -146,7 +146,7 @@
   window.addEventListener('orientationchange',()=>requestAnimationFrame(apply),{passive:true});
   document.addEventListener('DOMContentLoaded',apply,{once:true});
 })();</script>
-<meta name="generator" content="morhirc Site Builder v2.96">
+<meta name="generator" content="morhirc Site Builder v3.03">
 <title>AtoKana | morhirc</title>
 <meta name="description" content="英数で入力してしまったローマ字を日本語変換へ">
 <link rel="canonical" href="https://morhirc.github.io/atokana/">
@@ -155,7 +155,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&amp;display=swap">
 <style>
-*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}#page-top,.item[id^="anchor-part-"],.bg-band[id^="anchor-section-"]{scroll-margin-top:50px}body{margin:0;background:#e9eef4;font-family:"Noto Sans JP",Meiryo,sans-serif;color:#202936}main{width:100%;max-width:1000px;min-height:1980px;position:relative;background-color:#ffffff;margin:0 auto;overflow:hidden}.bg-band{position:absolute;left:0;width:100%;z-index:0;pointer-events:none}.band-e3tgwdwzp{background-color:#111827;background-image:none;background-size:cover;background-position:center;background-repeat:no-repeat;}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}#page-top,.item[id^="anchor-part-"],.bg-band[id^="anchor-section-"]{scroll-margin-top:12px}body{margin:0;background:#e9eef4;font-family:"Noto Sans JP",Meiryo,sans-serif;color:#202936}main{width:100%;max-width:1000px;min-height:1980px;position:relative;background-color:#ffffff;margin:0 auto;overflow:hidden}.bg-band{position:absolute;left:0;width:100%;z-index:0;pointer-events:none}.band-e3tgwdwzp{background-color:#111827;background-image:none;background-size:cover;background-position:center;background-repeat:no-repeat;}
 .band-eu8a4tsdw{background-color:#111827;background-image:none;background-size:cover;background-position:center;background-repeat:no-repeat;}
 .band-ek4g828cl{background-color:#111827;background-image:none;background-size:cover;background-position:center;background-repeat:no-repeat;}
 .band-eyyi8i37r{background-color:#111827;background-image:none;background-size:cover;background-position:center;background-repeat:no-repeat;}
@@ -706,6 +706,12 @@ html[data-msb-header="compact"] .site-menu-item.has-children.is-open .site-subme
 
 .item.msb-qa-dedicated .msb-action-trigger{z-index:1}
 @media print{.item.msb-qa-dedicated .msb-action-trigger::after{display:none}}
+
+.msb-app-area-only,.msb-app-area-only *{pointer-events:none!important;background:transparent!important;border:0!important;box-shadow:none!important}.msb-app-area-only:focus-within{outline:2px solid #3689ec;outline-offset:3px}
+
+/* v3.03: connected file pickers and coordinate-based reception areas */
+.item.msb-app-cursor:not(.msb-app-area-only),.item.msb-app-cursor:not(.msb-app-area-only) *{cursor:pointer!important}
+html.msb-app-coordinate-cursor,html.msb-app-coordinate-cursor *{cursor:pointer!important}
 
 /* File reception container: independent design pieces within one functional part. */
 .msb-file-part{position:relative;display:block;width:100%;height:100%;min-width:0;min-height:0;padding:0;text-align:center;overflow:hidden;border:var(--msb-file-zone-width,2px) var(--msb-file-zone-style,dashed) var(--msb-file-zone-border,currentColor);border-radius:var(--msb-file-zone-radius,12px);background:var(--msb-file-zone-bg,transparent);color:inherit;transition:background-color .15s,border-color .15s}
@@ -3081,37 +3087,85 @@ function msbCreateAppChooser(c){
  return {menu,fileBtn,folderBtn};
 }
 const msbChoiceDefaults={"title":"開き方を選択","fileText":"ファイルを選択","folderText":"フォルダーを選択","note":"ドラッグ＆ドロップではファイルもフォルダーも受け付けます。","fontFamily":"native","titleSize":13,"titleColor":"#263649","titleWeight":600,"buttonSize":14,"buttonColor":"#1e4f8f","buttonWeight":600,"noteSize":12,"noteColor":"#66758a","background":"#ffffff","borderColor":"#cfd7e3","borderWidth":1,"radius":12,"shadowLevel":4,"width":0,"padding":10,"gap":8,"buttonBg":"#ffffff","buttonBorderColor":"#cfd7e3","buttonBorderWidth":1,"buttonRadius":10,"buttonHeight":0,"buttonPaddingX":12,"buttonPaddingY":10,"buttonAlign":"left","position":"below","alignment":"start","offset":8,"font":"system-ui","shadow":"0 12px 32px rgba(22,34,51,.18)"};
+function msbChoicePosition(c,r,w,h,vw,vh){
+ const g=c.offset,a=c.alignment;
+ let x=a==='center'?r.left+(r.width-w)/2:a==='end'?r.right-w:r.left;
+ let y=a==='center'?r.top+(r.height-h)/2:a==='end'?r.bottom-h:r.top;
+ switch(c.position){
+  case 'above':y=r.top-h-g;if(y<8&&r.bottom+g+h<=vh-8)y=r.bottom+g;break;
+  case 'left':x=r.left-w-g;if(x<8&&r.right+g+w<=vw-8)x=r.right+g;break;
+  case 'right':x=r.right+g;if(x+w>vw-8&&r.left-w-g>=8)x=r.left-w-g;break;
+  case 'center':x=(vw-w)/2;y=(vh-h)/2;break;
+  default:y=r.bottom+g;if(y+h>vh-8&&r.top-h-g>=8)y=r.top-h-g;
+ }
+ return {x:Math.max(8,Math.min(x,vw-w-8)),y:Math.max(8,Math.min(y,vh-h-8))};
+}
 function openChooserFor(root,fileInput,folderInput){
  if(chooser?.root===root){closeChooser();return;}closeChooser();
- let config=msbChoiceDefaults;try{config={...msbChoiceDefaults,...JSON.parse(root.dataset.msbAppChooser||'{}')};}catch{}
+ let config=msbChoiceDefaults;try{const profiles=JSON.parse(root.dataset.msbAppChooserDevices||'{}');const dev=document.documentElement.dataset.msbActive||'desktop';config={...msbChoiceDefaults,...JSON.parse(root.dataset.msbAppChooser||'{}'),...(profiles[dev]||{})};}catch{}
  const rect=root.getBoundingClientRect(),{menu,fileBtn,folderBtn}=msbCreateAppChooser(config);
  menu.setAttribute('role','dialog');menu.setAttribute('aria-label',config.title||'選択方法');
  Object.assign(menu.style,{position:'fixed',zIndex:'2147483601',left:'8px',top:'8px',maxWidth:'calc(100vw - 16px)',maxHeight:'calc(100dvh - 16px)',overflow:'auto'});
  fileBtn.onclick=()=>{closeChooser();fileInput.click();};folderBtn.onclick=()=>{closeChooser();folderInput.click();};
  document.body.append(menu);
- const w=menu.offsetWidth,h=menu.offsetHeight,g=config.offset,align=config.alignment;
- let x=align==='center'?rect.left+(rect.width-w)/2:align==='end'?rect.right-w:rect.left;
- let y=align==='center'?rect.top+(rect.height-h)/2:align==='end'?rect.bottom-h:rect.top;
- switch(config.position){
-  case 'above':y=rect.top-h-g;if(y<8&&rect.bottom+g+h<=innerHeight-8)y=rect.bottom+g;break;
-  case 'left':x=rect.left-w-g;if(x<8&&rect.right+g+w<=innerWidth-8)x=rect.right+g;break;
-  case 'right':x=rect.right+g;if(x+w>innerWidth-8&&rect.left-w-g>=8)x=rect.left-w-g;break;
-  case 'center':x=(innerWidth-w)/2;y=(innerHeight-h)/2;break;
-  default:y=rect.bottom+g;if(y+h>innerHeight-8&&rect.top-h-g>=8)y=rect.top-h-g;
- }
- menu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+ const pos=msbChoicePosition(config,rect,menu.offsetWidth,menu.offsetHeight,innerWidth,innerHeight);
+ menu.style.left=pos.x+'px';menu.style.top=pos.y+'px';
  chooser={root,menu};fileBtn.focus({preventScroll:true});
 }
 document.addEventListener('pointerdown',e=>{if(chooser&&!chooser.menu.contains(e.target)&&!chooser.root.contains(e.target))closeChooser();},true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&chooser){const root=chooser.root;closeChooser();root.querySelector('button')?.focus({preventScroll:true});}},true);window.addEventListener('resize',closeChooser,{passive:true});window.addEventListener('scroll',closeChooser,true);
+const appRoots=new Map();
 for(const root of document.querySelectorAll('[data-msb-click-action="appFile"]')){
  if(!isConnected(root)){if(!resource(root.dataset.msbAppTarget)){root.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();alert('詳細編集で接続するHTMLアプリを選択してください。');},true);}continue;}
  const fileInput=makeInput(root,false);const folderInput=makeInput(root,true);
- root.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();const mode=pickerMode(root);if(mode==='start')open(root,root.dataset.msbAppTarget,[]);else if(mode==='choice')openChooserFor(root,fileInput,folderInput);else (mode==='folder'?folderInput:fileInput).click();},true);
+ const activate=()=>{const mode=pickerMode(root);if(mode==='start')open(root,root.dataset.msbAppTarget,[]);else if(mode==='choice')openChooserFor(root,fileInput,folderInput);else (mode==='folder'?folderInput:fileInput).click();};
+ appRoots.set(root,activate);
+ root.classList.add('msb-app-cursor');
+ root.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();activate();},true);
  const clear=()=>{root.style.outline='';root.style.outlineOffset='';};
  root.addEventListener('dragover',e=>{if(!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect='copy';root.style.outline='3px dashed #3689ec';root.style.outlineOffset='3px';});
  root.addEventListener('dragleave',e=>{if(!root.contains(e.relatedTarget))clear();});
  root.addEventListener('drop',async e=>{e.preventDefault();e.stopImmediatePropagation();clear();closeChooser();try{const files=await droppedFiles(e.dataTransfer);if(files.length)receive(root,files);else alert('フォルダーにファイルがありません。');}catch(err){alert('フォルダーの読み込みに失敗しました：'+err.message);}});
 }
+// Coordinate fallback: non-interactive text and images may cover a connected card.
+let areaHover=null;
+function clearArea(){if(areaHover){areaHover.style.outline='';areaHover.style.outlineOffset='';areaHover=null;}}
+function areaAt(e){
+ if(active||!(e.target instanceof Element)||chooser?.menu.contains(e.target))return null;
+ // Preserve real buttons, links, inputs and independently assigned actions.
+ if(e.target.closest('[data-msb-click-action], [data-msb-file-part], [data-msb-file-trigger], a, button, input, textarea, select, iframe, [contenteditable], header, nav'))return null;
+ const x=e.clientX,y=e.clientY;
+ const found=[];
+ for(const root of appRoots.keys()){
+  if(!root.isConnected||!root.parentElement?.contains(e.target)||!root.getClientRects().length)continue;
+  const st=getComputedStyle(root);if(st.visibility!=='visible'||st.display==='none')continue;
+  const r=root.getBoundingClientRect();if(r.width<=0||r.height<=0||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
+  found.push({root,area:r.width*r.height,z:Number(st.zIndex)||0});
+ }
+ // A smaller explicitly connected element wins over a surrounding area.
+ found.sort((a,b)=>a.area-b.area||b.z-a.z);
+ return found[0]?.root||null;
+}
+// Reuse the exact coordinate hit test for the cursor; do not intercept events.
+let hoverPoint=null;
+function setCoordinateCursor(on){document.documentElement.classList.toggle('msb-app-coordinate-cursor',!!on);}
+function resetCoordinateCursor(){hoverPoint=null;setCoordinateCursor(false);}
+function refreshCoordinateCursor(){
+ if(!hoverPoint){setCoordinateCursor(false);return;}
+ const {clientX,clientY}=hoverPoint;
+ const target=document.elementFromPoint(clientX,clientY);
+ setCoordinateCursor(!!target&&!!areaAt({target,clientX,clientY}));
+}
+document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'){resetCoordinateCursor();return;}hoverPoint={clientX:e.clientX,clientY:e.clientY};setCoordinateCursor(!!areaAt(e));}, {capture:true,passive:true});
+document.addEventListener('pointerout',e=>{if(!e.relatedTarget)resetCoordinateCursor();},true);
+document.addEventListener('pointercancel',resetCoordinateCursor,true);
+window.addEventListener('blur',resetCoordinateCursor);
+window.addEventListener('scroll',refreshCoordinateCursor,{capture:true,passive:true});
+window.addEventListener('resize',refreshCoordinateCursor,{passive:true});
+document.addEventListener('click',e=>{setCoordinateCursor(false);if(e.button!==0||e.detail===0)return;const root=areaAt(e);if(!root)return;e.preventDefault();e.stopImmediatePropagation();appRoots.get(root)();},true);
+document.addEventListener('dragover',e=>{if(!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;const root=areaAt(e);if(root!==areaHover)clearArea();if(!root)return;e.preventDefault();e.stopImmediatePropagation();e.dataTransfer.dropEffect='copy';areaHover=root;root.style.outline='3px dashed #3689ec';root.style.outlineOffset='3px';},true);
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)clearArea();},true);
+document.addEventListener('dragend',clearArea,true);
+document.addEventListener('drop',async e=>{const root=areaAt(e);clearArea();if(!root||!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();e.stopImmediatePropagation();closeChooser();try{const files=await droppedFiles(e.dataTransfer);if(files.length)receive(root,files);else alert('フォルダーにファイルがありません。');}catch(err){alert('フォルダーの読み込みに失敗しました：'+err.message);}},true);
 })();</script><script>(function(){
  const carousels=[...document.querySelectorAll('[data-msb-carousel]')];
  for(const root of carousels){

@@ -1464,7 +1464,7 @@ main:has(&gt; #epubLanding:not(.hidden)) {
 &lt;label class=&quot;pdf-form-row&quot;&gt;著者名（任意）&lt;input id=&quot;epub-image-author&quot; type=&quot;text&quot; placeholder=&quot;著者名&quot; maxlength=&quot;150&quot;&gt;&lt;/label&gt;
 &lt;label class=&quot;pdf-form-row&quot;&gt;画像画質（JPEG）&lt;div class=&quot;pdf-inline&quot;&gt;&lt;input id=&quot;epub-image-quality&quot; type=&quot;range&quot; min=&quot;50&quot; max=&quot;100&quot; value=&quot;92&quot;&gt;&lt;output id=&quot;epub-image-quality-out&quot;&gt;92%&lt;/output&gt;&lt;/div&gt;&lt;/label&gt;
 &lt;p class=&quot;pdf-sidebar-note&quot;&gt;選択した順序で1画像ずつページを作成します。一般的なEPUBリーダー向けのEPUB 3形式です。画像はJPEGに変換し、透明部分は白色になります。ネット接続不要です。&lt;/p&gt;
-&lt;/div&gt;&lt;label id=&quot;quality-row&quot;&gt;画質 &lt;input id=&quot;quality&quot; type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;100&quot;&gt;&lt;output id=&quot;qout&quot;&gt;100%&lt;/output&gt;&lt;/label&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;target&quot;&gt;目標サイズ&lt;/label&gt;&lt;input id=&quot;target&quot; type=&quot;number&quot; min=&quot;1&quot; step=&quot;1&quot; placeholder=&quot;現在の容量&quot;&gt;&lt;select id=&quot;targetunit&quot; aria-label=&quot;目標サイズの単位&quot;&gt;&lt;option value=&quot;1024&quot;&gt;KB&lt;/option&gt;&lt;option value=&quot;1048576&quot;&gt;MB&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;&lt;div class=&quot;help&quot; id=&quot;estimate-note&quot;&gt;変換後の容量を計算します。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;avif-engine-note&quot;&gt;目標サイズは容量の上限です。画質や画像内容によっては指定値より小さくなります。AVIFはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;heic-engine-note&quot;&gt;HEICはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;bmp-engine-note&quot;&gt;BMPは24bit・非圧縮形式です。画質調整はできません。透明部分は白色になります。目標サイズを指定した場合は画像の解像度を縮小して上限以内にします。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;tiff-engine-note&quot;&gt;TIFFは24bit RGB・非圧縮形式です。画質調整はありません。透明部分は白色になります。目標容量に応じて解像度を縮小します。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;jxl-engine-note&quot;&gt;JXL（JPEG XL）はブラウザ内のWebAssemblyで変換します。画質100%は可逆圧縮のため、99%台との間で容量が大きく変化する場合があります。目標容量は上限値です。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。Chromeなどでは出力したJXL画像を直接表示できない場合があります。&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;maxwidth&quot;&gt;幅 (px)&lt;/label&gt;&lt;input id=&quot;maxwidth&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;現在のpx&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;maxheight&quot;&gt;高さ (px)&lt;/label&gt;&lt;input id=&quot;maxheight&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;現在のpx&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;resizepercent&quot;&gt;縮小率 (%)&lt;/label&gt;&lt;input id=&quot;resizepercent&quot; type=&quot;number&quot; min=&quot;1&quot; max=&quot;100&quot; step=&quot;1&quot; value=&quot;100&quot;&gt;&lt;span class=&quot;help&quot;&gt;1%単位&lt;/span&gt;&lt;/div&gt;&lt;label&gt;&lt;input id=&quot;aspect&quot; type=&quot;checkbox&quot; checked&gt; 縦横比を維持する&lt;/label&gt;&lt;div class=&quot;help&quot;&gt;サイズ指定時は縮小します。目標容量に応じてさらに縮小する場合があります。&lt;/div&gt;&lt;/div&gt;&lt;button class=&quot;primary&quot; id=&quot;convert&quot; type=&quot;button&quot; disabled&gt;画像を変換する&lt;/button&gt;&lt;div class=&quot;status&quot; id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/div&gt;&lt;/aside&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/div&gt;&lt;label id=&quot;quality-row&quot;&gt;画質 &lt;input id=&quot;quality&quot; type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;100&quot;&gt;&lt;output id=&quot;qout&quot;&gt;100%&lt;/output&gt;&lt;/label&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;target&quot;&gt;目標サイズ&lt;/label&gt;&lt;input id=&quot;target&quot; type=&quot;number&quot; min=&quot;1&quot; step=&quot;1&quot; placeholder=&quot;現在の容量&quot;&gt;&lt;select id=&quot;targetunit&quot; aria-label=&quot;目標サイズの単位&quot;&gt;&lt;option value=&quot;1024&quot;&gt;KB&lt;/option&gt;&lt;option value=&quot;1048576&quot;&gt;MB&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;&lt;div class=&quot;help&quot; id=&quot;estimate-note&quot;&gt;変換後の容量を計算します。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;avif-engine-note&quot;&gt;目標サイズは容量の上限です。画質や画像内容によっては指定値より小さくなります。AVIFはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;heic-engine-note&quot;&gt;HEICはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;bmp-engine-note&quot;&gt;BMPは24bit・非圧縮形式です。画質調整はできません。透明部分は白色になります。目標サイズを指定した場合は画像の解像度を縮小して上限以内にします。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;tiff-engine-note&quot;&gt;TIFFは24bit RGB・非圧縮形式です。画質調整はありません。透明部分は白色になります。目標容量に応じて解像度を縮小します。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;jxl-engine-note&quot;&gt;JXL（JPEG XL）はブラウザ内のWebAssemblyで変換します。画質100%は可逆圧縮のため、99%台との間で容量が大きく変化する場合があります。目標容量は上限値です。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。Chromeなどでは出力したJXL画像を直接表示できない場合があります。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;png-engine-note&quot;&gt;PNG → PNG のサイズ変更・再保存に対応。透明部分を維持します。目標容量を指定した場合は、画質を落とす代わりに画像の縦横サイズを小さくして容量を調整します。&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;maxwidth&quot;&gt;幅 (px)&lt;/label&gt;&lt;input id=&quot;maxwidth&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;現在のpx&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;maxheight&quot;&gt;高さ (px)&lt;/label&gt;&lt;input id=&quot;maxheight&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;現在のpx&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;resizepercent&quot;&gt;縮小率 (%)&lt;/label&gt;&lt;input id=&quot;resizepercent&quot; type=&quot;number&quot; min=&quot;1&quot; max=&quot;100&quot; step=&quot;1&quot; value=&quot;100&quot;&gt;&lt;span class=&quot;help&quot;&gt;1%単位&lt;/span&gt;&lt;/div&gt;&lt;label&gt;&lt;input id=&quot;aspect&quot; type=&quot;checkbox&quot; checked&gt; 縦横比を維持する&lt;/label&gt;&lt;div class=&quot;help&quot;&gt;サイズ指定時は縮小します。目標容量に応じてさらに縮小する場合があります。&lt;/div&gt;&lt;/div&gt;&lt;button class=&quot;primary&quot; id=&quot;convert&quot; type=&quot;button&quot; disabled&gt;画像を変換する&lt;/button&gt;&lt;div class=&quot;status&quot; id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/div&gt;&lt;/aside&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;input id=&quot;fileinput&quot; type=&quot;file&quot; accept=&quot;image/*,.heic,.heif,.jxl,.tif,.tiff&quot; multiple&gt;
 &lt;input id=&quot;folderinput&quot; type=&quot;file&quot; webkitdirectory directory multiple&gt;
 &lt;input id=&quot;pdfFileInput&quot; type=&quot;file&quot; accept=&quot;application/pdf,.pdf&quot;&gt;&lt;input id=&quot;epubFileInput&quot; type=&quot;file&quot; accept=&quot;application/epub+zip,.epub&quot;&gt;&lt;/main&gt;
@@ -1682,26 +1682,40 @@ async function readDroppedEntry(entry,files,relative=&#39;&#39;){
 }
 async function imageDropFiles(dt){
  const items=Array.from(dt.items||[]).filter(item=&gt;item.kind===&#39;file&#39;);
- const fallbackFiles=Array.from(dt.files||[]);
- if(!items.some(item=&gt;typeof item.webkitGetAsEntry===&#39;function&#39;))return fallbackFiles;
- // DragEvent終了後はDataTransferItemが無効になるため、entryは同期的に取得する。
- const entries=items.map(item=&gt;item.webkitGetAsEntry?.()||item.getAsFile?.()).filter(Boolean);
- const files=[];
- for(const entry of entries){
-  if(entry.isFile||entry.isDirectory)await readDroppedEntry(entry,files);
-  else files.push(entry);
+ const fallback=Array.from(dt.files||[]);
+ if(!items.length)return fallback.filter(isImageFile);
+ const sources=items.map(item=&gt;{let file=null,entry=null;try{file=item.getAsFile?.()}catch{}try{entry=item.webkitGetAsEntry?.()}catch{}return {file,entry};});
+ const files=[];let folderError=null;
+ for(const {file,entry} of sources){
+  if(entry?.isDirectory){try{await readDroppedEntry(entry,files)}catch(err){folderError=err;}continue;}
+  if(isImageFile(file)){files.push(file);continue;}
+  if(entry?.isFile){try{await readDroppedEntry(entry,files)}catch(err){folderError=err;}}
  }
- return files.length?files:fallbackFiles;
+ if(!files.length&amp;&amp;!folderError)files.push(...fallback.filter(isImageFile));
+ if(folderError&amp;&amp;!files.length)throw Error(&#39;フォルダーを読み込めませんでした。右上の「＋ フォルダー」から選択してください。&#39;);
+ return files;
 }
-for(const area of [$(&#39;drop-more&#39;)]){
- area.ondragover=e=&gt;{if(category!==&#39;image&#39;)return;e.preventDefault();area.classList.add(&#39;over&#39;)};
+const msbMoreDropArea=$(&#39;drop-more&#39;);
+let msbDropRelay=false;
+function msbReceiveAddedFiles(files,paths){
+ const list=Array.from(files||[]);list.forEach((f,i)=&gt;{if(paths?.[i])imageRelativePaths.set(f,paths[i]);});addFiles(list);
+}
+window.addEventListener(&#39;message&#39;,e=&gt;{
+ if(e.source!==window.parent)return;
+ if(e.data?.type===&#39;msb:image-drop-relay-ready&#39;)msbDropRelay=true;
+ if(e.data?.type===&#39;msb:image-drop-add&#39;&amp;&amp;category===&#39;image&#39;)msbReceiveAddedFiles(e.data.files,e.data.paths);
+ if(e.data?.type===&#39;msb:image-drop-error&#39;)$(&#39;status&#39;).textContent=e.data.message;
+});
+if(window.parent!==window)window.parent.postMessage({type:&#39;msb:image-drop-relay-init&#39;},&#39;*&#39;);
+for(const area of [msbMoreDropArea]){
+ area.ondragover=e=&gt;{if(category!==&#39;image&#39;||!Array.from(e.dataTransfer?.types||[]).includes(&#39;Files&#39;))return;e.preventDefault();e.dataTransfer.dropEffect=&#39;copy&#39;;area.classList.add(&#39;over&#39;);if(msbDropRelay){const r=area.getBoundingClientRect();window.parent.postMessage({type:&#39;msb:image-drop-zone&#39;,rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom}},&#39;*&#39;);}};
  area.ondragleave=()=&gt;area.classList.remove(&#39;over&#39;);
  area.ondrop=async e=&gt;{
   if(category!==&#39;image&#39;)return;
   e.preventDefault();area.classList.remove(&#39;over&#39;);
   $(&#39;status&#39;).textContent=&#39;画像とフォルダーを読み込んでいます…&#39;;
   try{const files=await imageDropFiles(e.dataTransfer);addFiles(files)}
-  catch(err){const msg=&#39;フォルダーの読み込みに失敗しました：&#39;+(err.message||err);$(&#39;status&#39;).textContent=msg}
+  catch(err){$(&#39;status&#39;).textContent=err.message||String(err)}
  };
 }
 $(&#39;start-over&#39;).onclick=e=&gt;{e.preventDefault();if((selected.length||pdfDocFile||epubDocFile)&amp;&amp;!confirm(&#39;選択したファイルを解除し、受付画面に戻りますか？&#39;))return;window.parent.postMessage({type:&#39;msb:app-close&#39;},&#39;*&#39;);};
@@ -1731,7 +1745,7 @@ let isConverting=false;function updateConvertAvailability(){ $(&#39;convert&#39;
   }
   item.append(order);wrap.append(item)});updateCurrentInfo()}
 function openViewer(i){viewIndex=i;zoom=1;$(&#39;modal&#39;).classList.remove(&#39;hidden&#39;);showViewer()}function showViewer(){const f=selected[viewIndex];if(!f){$(&#39;modal&#39;).classList.add(&#39;hidden&#39;);return}$(&#39;modalname&#39;).textContent=f.name;$(&#39;modalimg&#39;).src=urlFor(f);$(&#39;meta&#39;).textContent=`${viewIndex+1} / ${selected.length}　・　${(f.size/1024/1024).toFixed(2)} MB`;$(&#39;prev&#39;).disabled=selected.length&lt;2;$(&#39;next&#39;).disabled=selected.length&lt;2;applyZoom()}function applyZoom(){$(&#39;modalimg&#39;).style.transform=`scale(${zoom})`;$(&#39;reset&#39;).textContent=Math.round(zoom*100)+&#39;%&#39;}function move(d){viewIndex=(viewIndex+d+selected.length)%selected.length;zoom=1;showViewer()}$(&#39;prev&#39;).onclick=()=&gt;move(-1);$(&#39;next&#39;).onclick=()=&gt;move(1);$(&#39;close&#39;).onclick=()=&gt; $(&#39;modal&#39;).classList.add(&#39;hidden&#39;);$(&#39;plus&#39;).onclick=()=&gt;{zoom=Math.min(5,zoom+.25);applyZoom()};$(&#39;minus&#39;).onclick=()=&gt;{zoom=Math.max(.25,zoom-.25);applyZoom()};$(&#39;reset&#39;).onclick=()=&gt;{zoom=1;applyZoom()};$(&#39;imgbox&#39;).addEventListener(&#39;wheel&#39;,e=&gt;{e.preventDefault();zoom=Math.max(.25,Math.min(5,zoom+(e.deltaY&lt;0?.15:-.15)));applyZoom()},{passive:false});document.addEventListener(&#39;keydown&#39;,e=&gt;{if($(&#39;modal&#39;).classList.contains(&#39;hidden&#39;))return;if(e.key===&#39;Escape&#39;)$(&#39;modal&#39;).classList.add(&#39;hidden&#39;);if(e.key===&#39;ArrowLeft&#39;)move(-1);if(e.key===&#39;ArrowRight&#39;)move(1)});
-$(&#39;formats&#39;).addEventListener(&#39;change&#39;,e=&gt;{const option=e.target.selectedOptions[0];if(!option||option.disabled)return;type=option.value;ext=option.dataset.ext||&#39;&#39;;$(&#39;avif-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/avif&#39;);$(&#39;heic-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/heic&#39;);$(&#39;bmp-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/bmp&#39;);$(&#39;tiff-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/tiff&#39;);$(&#39;jxl-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/jxl&#39;);$(&#39;quality-row&#39;).classList.toggle(&#39;hidden&#39;,type===&#39;image/bmp&#39;||type===&#39;image/tiff&#39;);updateConvertAvailability();updateImagePdfSettings();scheduleEstimate()});$(&#39;quality&#39;).oninput=()=&gt;{$(&#39;qout&#39;).textContent=$(&#39;quality&#39;).value+&#39;%&#39;;scheduleEstimate()};
+$(&#39;formats&#39;).addEventListener(&#39;change&#39;,e=&gt;{const option=e.target.selectedOptions[0];if(!option||option.disabled)return;type=option.value;ext=option.dataset.ext||&#39;&#39;;$(&#39;avif-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/avif&#39;);$(&#39;heic-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/heic&#39;);$(&#39;bmp-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/bmp&#39;);$(&#39;tiff-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/tiff&#39;);$(&#39;jxl-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/jxl&#39;);$(&#39;quality-row&#39;).classList.toggle(&#39;hidden&#39;,type===&#39;image/bmp&#39;||type===&#39;image/tiff&#39;||type===&#39;image/png&#39;);updateConvertAvailability();updateImagePdfSettings();scheduleEstimate()});$(&#39;quality&#39;).oninput=()=&gt;{$(&#39;qout&#39;).textContent=$(&#39;quality&#39;).value+&#39;%&#39;;scheduleEstimate()};
 function readable(bytes){return bytes&gt;=1048576?(bytes/1048576).toFixed(2)+&#39; MB&#39;:(bytes/1024).toFixed(1)+&#39; KB&#39;}
 let infoVersion=0, estimateVersion=0, estimateTimer=0, manualTarget=false, dimensions={width:0,height:0}, sizeEdited=false;
 function targetDisplay(bytes){const unit=Number($(&#39;targetunit&#39;).value);return unit===1024?String(Math.max(1,Math.round(bytes/1024))):String(Math.max(.01,Math.round(bytes/1048576*100)/100))}
@@ -1798,7 +1812,7 @@ function scheduleEstimate(){
   else{
    const limit=Number($(&#39;target&#39;).value)*Number($(&#39;targetunit&#39;).value);
    if(!Number.isFinite(limit)||limit&lt;=0){$(&#39;estimate-note&#39;).textContent=&#39;目標サイズを正しく入力してください。&#39;;return}
-   if(type===&#39;image/png&#39;){$(&#39;estimate-note&#39;).textContent=&#39;PNGは目標容量への自動調整に対応していません。&#39;;return}
+   if(type===&#39;image/png&#39;){$(&#39;estimate-note&#39;).textContent=&#39;PNGは透過を保ったまま解像度を調整して目標容量を目指します。&#39;;return}
    $(&#39;estimate-note&#39;).textContent=&#39;容量優先・推定：約 &#39;+current;
   }
  }catch(e){if(token===estimateVersion)$(&#39;estimate-note&#39;).textContent=e.message||&#39;容量を計算できませんでした&#39;}
@@ -2303,8 +2317,31 @@ async function compressAvifToTarget(canvas,limit,baseQuality){
  }
  throw Error(&#39;AVIFの目標容量以下にできませんでした。目標サイズを大きくするか画像サイズを下げてください&#39;);
 }
+async function compressPngToTarget(canvas,limit){
+ let current=canvas;
+ for(let attempt=0;attempt&lt;24;attempt++){
+  const blob=await encodeCanvas(current,&#39;image/png&#39;,1);
+  if(blob.size&lt;=limit)return blob;
+  if(current.width===1&amp;&amp;current.height===1)break;
+  const factor=Math.max(.35,Math.min(.85,Math.sqrt(limit/blob.size)*.94));
+  let w=Math.max(1,Math.floor(current.width*factor));
+  let h=Math.max(1,Math.floor(current.height*factor));
+  if(w===current.width&amp;&amp;h===current.height){
+   if(current.width&gt;=current.height&amp;&amp;current.width&gt;1)w--;
+   else if(current.height&gt;1)h--;
+   else break;
+  }
+  const next=document.createElement(&#39;canvas&#39;);next.width=w;next.height=h;
+  const ctx=next.getContext(&#39;2d&#39;);
+  // 背景色を塗らず、完全透明・半透明を維持して縮小する。
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=&#39;high&#39;;
+  ctx.drawImage(current,0,0,w,h);
+  current=next;
+ }
+ throw Error(&#39;指定したPNG容量を達成できませんでした。目標サイズを大きくしてください。&#39;);
+}
 async function compressToTarget(canvas,mime,limit,baseQuality){
- if(mime===&#39;image/png&#39;)throw Error(&#39;PNGでは目標容量への自動調整に対応していません。JPEG・WebP・AVIF・HEIC・JXL・BMP・TIFFを選択してください&#39;);
+ if(mime===&#39;image/png&#39;)return compressPngToTarget(canvas,limit);
  if(mime===&#39;image/avif&#39;)return compressAvifToTarget(canvas,limit,baseQuality);
  if(mime===&#39;image/heic&#39;)return compressHeicToTarget(canvas,limit,baseQuality);
  if(mime===&#39;image/jxl&#39;)return compressJxlToTarget(canvas,limit,baseQuality);
@@ -2357,9 +2394,10 @@ function updateImagePdfSettings(){
  for(const el of $(&#39;settings&#39;).children){
   if(el.classList.contains(&#39;settings-title&#39;)||el.id===&#39;pdf-image-options&#39;||el.id===&#39;epub-image-options&#39;)continue;
   if(documentMode)el.classList.add(&#39;hidden&#39;);
-  else if(![&#39;avif-engine-note&#39;,&#39;heic-engine-note&#39;,&#39;bmp-engine-note&#39;,&#39;tiff-engine-note&#39;,&#39;jxl-engine-note&#39;].includes(el.id))el.classList.remove(&#39;hidden&#39;);
+  else if(![&#39;avif-engine-note&#39;,&#39;heic-engine-note&#39;,&#39;bmp-engine-note&#39;,&#39;tiff-engine-note&#39;,&#39;jxl-engine-note&#39;,&#39;png-engine-note&#39;].includes(el.id))el.classList.remove(&#39;hidden&#39;);
  }
- if(!documentMode)$(&#39;quality-row&#39;).classList.toggle(&#39;hidden&#39;,type===&#39;image/bmp&#39;||type===&#39;image/tiff&#39;);
+ $(&#39;png-engine-note&#39;).classList.toggle(&#39;hidden&#39;,documentMode||type!==&#39;image/png&#39;);
+ if(!documentMode)$(&#39;quality-row&#39;).classList.toggle(&#39;hidden&#39;,type===&#39;image/bmp&#39;||type===&#39;image/tiff&#39;||type===&#39;image/png&#39;);
  $(&#39;convert&#39;).textContent=pdf?&#39;PDFを作成する&#39;:epub?&#39;EPUBを作成する&#39;:&#39;画像を変換する&#39;;
  $(&#39;workspace&#39;).classList.toggle(&#39;pdf-output-selected&#39;,documentMode);
  $(&#39;epubImagePreviewOpen&#39;).classList.toggle(&#39;hidden&#39;,!epub);

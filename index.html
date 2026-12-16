@@ -146,7 +146,7 @@
   window.addEventListener('orientationchange',()=>requestAnimationFrame(apply),{passive:true});
   document.addEventListener('DOMContentLoaded',apply,{once:true});
 })();</script>
-<meta name="generator" content="morhirc Site Builder v3.10">
+<meta name="generator" content="morhirc Site Builder v3.11">
 <title>home | morhirc</title>
 <meta name="description" content="フリーソフトやツールを個人で制作・公開しています。">
 <link rel="canonical" href="https://morhirc.github.io/">
@@ -748,6 +748,8 @@ html[data-msb-header="compact"] .site-menu-item.has-children.is-open .site-subme
 /* v3.03: connected file pickers and coordinate-based reception areas */
 .item.msb-app-cursor:not(.msb-app-area-only),.item.msb-app-cursor:not(.msb-app-area-only) *{cursor:pointer!important}
 html.msb-app-coordinate-cursor,html.msb-app-coordinate-cursor *{cursor:pointer!important}
+
+.item[data-msb-app-open-mode="drop"],.item[data-msb-app-open-mode="drop"] *{pointer-events:none!important;cursor:default!important}
 
 /* File reception container: independent design pieces within one functional part. */
 .msb-file-part{position:relative;display:block;width:100%;height:100%;min-width:0;min-height:0;padding:0;text-align:center;overflow:hidden;border:var(--msb-file-zone-width,2px) var(--msb-file-zone-style,dashed) var(--msb-file-zone-border,currentColor);border-radius:var(--msb-file-zone-radius,12px);background:var(--msb-file-zone-bg,transparent);color:inherit;transition:background-color .15s,border-color .15s}
@@ -3367,7 +3369,7 @@ frame.srcdoc=imageDropSource(original.getAttribute('srcdoc'));document.body.styl
 }
 window.addEventListener('message',e=>{const a=active;if(!a||e.source!==a.frame.contentWindow)return;const d=e.data;if(!d||typeof d!=='object')return;if(d.type==='msb:image-drop-relay-init'){a.imageRelay=true;a.frame.contentWindow.postMessage({type:'msb:image-drop-relay-ready'},'*');return;}if(d.type==='msb:image-drop-zone'&&a.imageRelay){imageDropZone(a,d.rect);return;}if(d.type==='msb:app-ready'&&!a.sent){a.sent=true;a.frame.contentWindow.postMessage({type:'msb:app-open',files:a.files,paths:a.files.map(f=>relativePaths.get(f)||f.webkitRelativePath||'')},'*');}else if(d.type==='msb:app-opened'&&a.sent){clearTimeout(a.timer);a.files=[];a.loading.remove();a.frame.focus();}else if(d.type==='msb:app-error'&&a.sent)fail(d.message||'ファイルを開けませんでした。');else if(d.type==='msb:app-close')close();});
 document.addEventListener('msb:files',e=>{const root=e.target.closest?.('[data-msb-file-part]');if(root?.dataset.msbFileApp)open(root,root.dataset.msbFileApp,Array.from(e.detail?.files||[]));});
-function receive(root,list){const accept=root.dataset.msbAppAccept||'';let files=Array.from(list||[]).filter(f=>allowed(f,accept));if(root.dataset.msbAppMultiple!=='true'&&root.dataset.msbAppFolder!=='true')files=files.slice(0,1);if(!files.length){alert('対応していないファイル形式です。');return;}open(root,root.dataset.msbAppTarget,files);}
+function receive(root,list,folder=false){const accept=root.dataset.msbAppAccept||'';let files=Array.from(list||[]).filter(f=>allowed(f,accept));if(root.dataset.msbAppMultiple!=='true'&&root.dataset.msbAppFolder!=='true'&&!folder)files=files.slice(0,1);if(!files.length){alert('対応していないファイル形式です。');return;}open(root,root.dataset.msbAppTarget,files);}
 async function droppedFiles(dt){
  const fallback=Array.from(dt?.files||[]);const entries=Array.from(dt?.items||[]).filter(i=>i.kind==='file').map(i=>{let entry=null,file=null;try{entry=i.webkitGetAsEntry?.()}catch{}try{file=i.getAsFile?.()}catch{}return entry?.isDirectory?entry:file||entry;}).filter(Boolean);
  if(!entries.some(e=>e.isDirectory))return fallback;
@@ -3378,8 +3380,9 @@ async function droppedFiles(dt){
  }
  for(const entry of entries)await walk(entry);return files;
 }
-function makeInput(root,folder){const input=document.createElement('input');input.type='file';input.accept=root.dataset.msbAppAccept||'';input.multiple=folder?true:root.dataset.msbAppMultiple==='true';if(folder){input.setAttribute('webkitdirectory','');input.multiple=true;}input.hidden=true;document.body.append(input);input.addEventListener('change',()=>{if(input.files?.length)receive(root,input.files);input.value='';});return input;}
-function pickerMode(root){const mode=(root.dataset.msbAppOpenMode||'').toLowerCase();if(mode==='start'||mode==='choice'||mode==='folder'||mode==='file')return mode;return root.dataset.msbAppFolder==='true'?'folder':'file';}
+function makeInput(root,folder){const input=document.createElement('input');input.type='file';input.accept=root.dataset.msbAppAccept||'';input.multiple=folder?true:root.dataset.msbAppMultiple==='true';if(folder){input.setAttribute('webkitdirectory','');input.multiple=true;}input.hidden=true;document.body.append(input);input.addEventListener('change',()=>{if(input.files?.length)receive(root,input.files,folder);input.value='';});return input;}
+function pickerMode(root){const mode=(root.dataset.msbAppOpenMode||'').toLowerCase();if(mode==='start'||mode==='choice'||mode==='folder'||mode==='file'||mode==='drop')return mode;return root.dataset.msbAppFolder==='true'?'folder':'file';}
+function dropEnabled(root){return pickerMode(root)==='drop'||root.dataset.msbAppDropEnabled!=='false';}
 let chooser=null;function closeChooser(){if(!chooser)return;chooser.menu.remove();chooser=null;}
 function msbCreateAppChooser(c){
  const menu=document.createElement('div');menu.className='msb-app-choice-menu';
@@ -3421,11 +3424,14 @@ document.addEventListener('pointerdown',e=>{if(chooser&&!chooser.menu.contains(e
 const appRoots=new Map();
 for(const root of document.querySelectorAll('[data-msb-click-action="appFile"]')){
  if(!isConnected(root)){if(!resource(root.dataset.msbAppTarget)){root.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();alert('詳細編集で接続するHTMLアプリを選択してください。');},true);}continue;}
+ const dropOnly=pickerMode(root)==='drop';
+ if(dropOnly){appRoots.set(root,null);continue;}
  const fileInput=makeInput(root,false);const folderInput=makeInput(root,true);
  const activate=()=>{const mode=pickerMode(root);if(mode==='start')open(root,root.dataset.msbAppTarget,[]);else if(mode==='choice')openChooserFor(root,fileInput,folderInput);else (mode==='folder'?folderInput:fileInput).click();};
  appRoots.set(root,activate);
  root.classList.add('msb-app-cursor');
  root.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();activate();},true);
+ if(!dropEnabled(root)){root.addEventListener('dragover',e=>{if(Array.from(e.dataTransfer?.types||[]).includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='none';}});root.addEventListener('drop',e=>{if(Array.from(e.dataTransfer?.types||[]).includes('Files')){e.preventDefault();e.stopPropagation();}});continue;}
  const clear=()=>{root.style.outline='';root.style.outlineOffset='';};
  root.addEventListener('dragover',e=>{if(!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();e.dataTransfer.dropEffect='copy';root.style.outline='3px dashed #3689ec';root.style.outlineOffset='3px';});
  root.addEventListener('dragleave',e=>{if(!root.contains(e.relatedTarget))clear();});
@@ -3434,13 +3440,17 @@ for(const root of document.querySelectorAll('[data-msb-click-action="appFile"]')
 // Coordinate fallback: non-interactive text and images may cover a connected card.
 let areaHover=null;
 function clearArea(){if(areaHover){areaHover.style.outline='';areaHover.style.outlineOffset='';areaHover=null;}}
-function areaAt(e){
+function areaAt(e,drop=false){
  if(active||!(e.target instanceof Element)||chooser?.menu.contains(e.target))return null;
  // Preserve real buttons, links, inputs and independently assigned actions.
- if(e.target.closest('[data-msb-click-action], [data-msb-file-part], [data-msb-file-trigger], a, button, input, textarea, select, iframe, [contenteditable], header, nav'))return null;
+ const interactive=e.target.closest('[data-msb-click-action], [data-msb-file-part], [data-msb-file-trigger], a, button, input, textarea, select, iframe, [contenteditable], header, nav');
+ if(interactive&&!drop)return null;
+ const direct=drop&&interactive?e.target.closest('[data-msb-click-action="appFile"]'):null;
+ if(direct&&appRoots.has(direct)&&dropEnabled(direct)&&pickerMode(direct)!=='drop')return null;
  const x=e.clientX,y=e.clientY;
  const found=[];
  for(const root of appRoots.keys()){
+  if(drop?!dropEnabled(root)||interactive&&pickerMode(root)!=='drop'&&!root.classList.contains('msb-app-area-only')&&!(direct&&appRoots.has(direct)&&!dropEnabled(direct)&&direct.dataset.msbAppTarget===root.dataset.msbAppTarget):pickerMode(root)==='drop')continue;
   if(!root.isConnected||!root.parentElement?.contains(e.target)||!root.getClientRects().length)continue;
   const st=getComputedStyle(root);if(st.visibility!=='visible'||st.display==='none')continue;
   const r=root.getBoundingClientRect();if(r.width<=0||r.height<=0||x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
@@ -3467,10 +3477,10 @@ window.addEventListener('blur',resetCoordinateCursor);
 window.addEventListener('scroll',refreshCoordinateCursor,{capture:true,passive:true});
 window.addEventListener('resize',refreshCoordinateCursor,{passive:true});
 document.addEventListener('click',e=>{setCoordinateCursor(false);if(e.button!==0||e.detail===0)return;const root=areaAt(e);if(!root)return;e.preventDefault();e.stopImmediatePropagation();appRoots.get(root)();},true);
-document.addEventListener('dragover',e=>{if(!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;const root=areaAt(e);if(root!==areaHover)clearArea();if(!root)return;e.preventDefault();e.stopImmediatePropagation();e.dataTransfer.dropEffect='copy';areaHover=root;root.style.outline='3px dashed #3689ec';root.style.outlineOffset='3px';},true);
+document.addEventListener('dragover',e=>{if(!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;const root=areaAt(e,true);if(root!==areaHover)clearArea();if(!root)return;e.preventDefault();e.stopImmediatePropagation();e.dataTransfer.dropEffect='copy';areaHover=root;root.style.outline='3px dashed #3689ec';root.style.outlineOffset='3px';},true);
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)clearArea();},true);
 document.addEventListener('dragend',clearArea,true);
-document.addEventListener('drop',async e=>{const root=areaAt(e);clearArea();if(!root||!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();e.stopImmediatePropagation();closeChooser();try{const files=await droppedFiles(e.dataTransfer);if(files.length)receive(root,files);else alert('フォルダーにファイルがありません。');}catch(err){alert('フォルダーの読み込みに失敗しました：'+err.message);}},true);
+document.addEventListener('drop',async e=>{const root=areaAt(e,true);clearArea();if(!root||!Array.from(e.dataTransfer?.types||[]).includes('Files'))return;e.preventDefault();e.stopImmediatePropagation();closeChooser();try{const files=await droppedFiles(e.dataTransfer);if(files.length)receive(root,files);else alert('フォルダーにファイルがありません。');}catch(err){alert('フォルダーの読み込みに失敗しました：'+err.message);}},true);
 })();</script><script>(function(){
  const carousels=[...document.querySelectorAll('[data-msb-carousel]')];
  for(const root of carousels){

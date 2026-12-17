@@ -17,25 +17,51 @@
   const initialRatio=initialOuter/initialInner;
   const frameTrim=initialRatio>=.93&&initialRatio<=1.07?initialRatio:1;
   const initialDpr=Math.max(.01,Number(window.devicePixelRatio)||1);
-  // v3.16: Firefox can scale both frame and viewport widths, and Brave Shields
-  // can mask outerWidth. In those browsers the frame ratio can stay at 1
-  // even when the page is zoomed. Use the change in DPR instead.
-  const dprZoomBrowser=/Firefox|FxiOS/i.test(navigator.userAgent)||!!navigator.brave;
+  // v3.17: Gecko scales both the outer and inner browser coordinates.
+  // A DPR reference copied from an unrelated zoom level makes 100% appear
+  // as mobile. Never reuse the v3.16 stored reference in Firefox/Waterfox.
+  const geckoZoomBrowser=/Firefox|Waterfox/i.test(navigator.userAgent);
+  const dprZoomBrowser=geckoZoomBrowser||!!navigator.brave;
   const mobileZoomBrowser=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent);
   let dprBase=initialDpr;
-  // Keep the reference within the same tab and origin when following links
-  // or reloading at a non-default page zoom. No permission or tracking.
-  if(dprZoomBrowser&&!mobileZoomBrowser&&window.self===window.top&&!forced){
+  let dprBaseSource='initial';
+  // A fresh Gecko tab may open already zoomed OUT. A DPR below .75 is not
+  // a credible native Windows display scale; use a neutral reference until
+  // the page is opened/reset at normal zoom. Keep the result tab-local.
+  if(geckoZoomBrowser&&!mobileZoomBrowser&&initialDpr<.75){
+    dprBase=1;
+    dprBaseSource='low-dpr-fallback';
+  }
+  // The Brave branch was already working in v3.16; leave its reference
+  // behavior unchanged. Gecko must not restore a stale site-specific value.
+  if(dprZoomBrowser&&!geckoZoomBrowser&&!mobileZoomBrowser&&window.self===window.top&&!forced){
     try{
       const key='msb:browserZoomDprBase:v1';
       const saved=Number(sessionStorage.getItem(key));
       const candidate=initialDpr/saved;
-      if(saved>=.25&&saved<=8&&Number.isFinite(candidate)&&candidate>=.2&&candidate<=5){
-        dprBase=saved;
+      if(saved>=.25&&saved<=8&&Number.isFinite(candidate)&&candidate>=.19&&candidate<=5.05){
+        dprBase=saved;dprBaseSource='tab';
       }else{
         sessionStorage.setItem(key,String(initialDpr));
       }
     }catch{}
+  }
+  // Browser/OS DPI and absolute page zoom are not separately exposed by
+  // Gecko. The optional diagnostic reports the actual reference and mode.
+  // A delivered Ctrl+0 event allows normal-zoom calibration without reload.
+  if(geckoZoomBrowser&&!mobileZoomBrowser&&window.self===window.top&&!forced){
+    window.addEventListener('keydown',e=>{
+      if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='0'||e.code==='Digit0'||e.code==='Numpad0')){
+        setTimeout(()=>{
+          const d=Number(window.devicePixelRatio);
+          if(Number.isFinite(d)&&d>=.75&&d<=8){
+            dprBase=d;dprBaseSource='reset';
+            window.__msbApplyProfile?.();
+            window.dispatchEvent(new Event('resize'));
+          }
+        },120);
+      }
+    },true);
   }
   function browserZoom(){
     // Published pages embedded elsewhere retain their normal responsive fit.
@@ -54,9 +80,15 @@
     const inner=Math.max(1,Number(window.innerWidth)||1);
     const outer=Number(window.outerWidth)||0;
     const byFrame=outer/inner/frameTrim;
-    const byDpr=(Number(window.devicePixelRatio)||initialDpr)/dprBase;
-    const dprValid=Number.isFinite(byDpr)&&byDpr>=.2&&byDpr<=5;
-    if(dprZoomBrowser&&dprValid)return byDpr;
+    const currentDpr=Number(window.devicePixelRatio)||initialDpr;
+    const byDpr=currentDpr/dprBase;
+    // DevicePixelRatio is rounded by Gecko, so a real 20% can be
+    // 0.19999999. Never reject that value and fall back to ~100%.
+    const dprValid=Number.isFinite(byDpr)&&byDpr>=.19&&byDpr<=5.05;
+    if((geckoZoomBrowser&&Number.isFinite(byDpr)&&byDpr>0)||(dprZoomBrowser&&dprValid)){
+      const value=Math.max(.2,Math.min(5,byDpr));
+      return Math.abs(value-1)<.002?1:value;
+    }
     // If privacy settings hide the Brave-specific API, both widths still
     // follow the CSS viewport. Use DPR only when frame zoom stays near 1
     // and the width change agrees with the DPR change. Ordinary Chrome/Edge
@@ -67,6 +99,7 @@
     return dprValid?byDpr:1;
   }
   window.__msbBrowserZoom=browserZoom;
+  window.__msbZoomReference=()=>({gecko:geckoZoomBrowser,dprBase,dprBaseSource,initialDpr,initialInner,initialOuter,innerWidth:window.innerWidth,outerWidth:window.outerWidth,dpr:window.devicePixelRatio,zoom:browserZoom()});
   function landscape(){
     // iPad Safari can retain a stale screen.orientation.type after rotation.
     // Prefer the physical screen dimensions / iOS legacy angle over the webpage
@@ -90,7 +123,9 @@
     // When zooming *in*, use the visible CSS viewport so the mobile/tablet
     // authored layout reflows instead of keeping the oversized desktop canvas.
     // When zooming *out*, preserve the existing desktop profile and scale.
-    const pageZoom=browserZoom();
+    const detectedZoom=browserZoom();
+    const pageZoom=geckoZoomBrowser&&detectedZoom>=1.595
+      ?Math.round(detectedZoom*1000)/1000:detectedZoom;
     const w=cssWidth*(pageZoom>1.03?1:pageZoom);
     const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
     const screenW=Number(window.screen?.width)||0,screenH=Number(window.screen?.height)||0;
@@ -135,7 +170,19 @@
       // semantic parent/child grouping exists, use the authored tablet
       // portrait layout at those browser zoom levels. Keep the stable
       // <=150% PC composition and >=250% mobile profile untouched.
-      if(pageZoom>=2.35)return 'mobile';
+      if(pageZoom>=2.35){
+        if(geckoZoomBrowser&&cssWidth>=1024&&Number(window.devicePixelRatio)<=2.25){
+          // The live viewport contradicts the inferred mobile zoom. Rebase
+          // the suspicious low reference instead of locking a wide desktop
+          // into the phone profile at a normal display scale.
+          const actualDpr=Number(window.devicePixelRatio);
+          if(actualDpr>=.75&&dprBase<.95){
+            dprBase=actualDpr;dprBaseSource='wide-viewport-recovery';
+            return 'desktop';
+          }
+        }
+        return 'mobile';
+      }
       if(pageZoom>1.60)return 'tablet';
       if(cssWidth<=840 || pageZoom>=1.95)return 'tablet';
       if(pageZoom<=1.60 && cssWidth>=680)return 'desktop';
@@ -174,7 +221,7 @@
   window.addEventListener('orientationchange',()=>requestAnimationFrame(apply),{passive:true});
   document.addEventListener('DOMContentLoaded',apply,{once:true});
 })();</script>
-<meta name="generator" content="morhirc Site Builder v3.16">
+<meta name="generator" content="morhirc Site Builder v3.19">
 <title>NetNalyze | morhirc</title>
 <meta name="description" content="Network Diagnostic Analyzer for Windows">
 <link rel="canonical" href="https://morhirc.github.io/netnalyze/">
@@ -544,20 +591,30 @@ html:not([data-msb-active="mobile"]) .site-nav-header[data-msb-header-device="mo
 body.site-nav-menu-open{overflow:hidden}
 .site-nav-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:1100}
 .site-nav-drawer-close{border:0;background:transparent;color:inherit;font-size:24px;line-height:1;cursor:pointer;width:36px;height:36px;display:grid;place-items:center}
-html[data-msb-header="compact"] .site-nav-inner{padding:0 12px;gap:8px}
-html[data-msb-header="compact"] .site-nav-toggle{display:grid;order:0;width:40px;height:40px;font-size:25px}
-html[data-msb-header="compact"] .site-nav-brand{order:1;font-size:18px}
-html[data-msb-header="compact"] .site-nav-brand span{max-width:calc(100vw - 158px)}
-html[data-msb-header="compact"] .site-nav-actions{order:2;flex:0 0 auto;margin-left:auto}
-html[data-msb-header="compact"] .site-nav-links,html[data-msb-header="compact"] .site-nav-links.align-left{display:flex;position:fixed;top:0;left:0;right:auto;bottom:0;width:min(250px,70vw);height:100vh;height:100dvh;max-height:none;overflow-y:auto;overscroll-behavior:contain;background:#192438;color:#ffffff;border:0;box-shadow:10px 0 28px #0005;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0 0 16px;z-index:1102;margin:0;transform:translateX(-105%);visibility:hidden;pointer-events:none;transition:transform .22s ease,visibility .22s}
-html[data-msb-header="compact"] .site-nav-links.mobile-open{transform:translateX(0);visibility:visible;pointer-events:auto}
-html[data-msb-header="compact"] .site-nav-drawer-top{display:flex;align-items:center;gap:0;min-height:48px;padding:6px 10px;border-bottom:0}
-html[data-msb-header="compact"] .site-menu-item{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:0;min-height:44px}
-html[data-msb-header="compact"] .site-menu-item>a{max-width:none;flex:1;padding:10px 16px;font-size:15px;white-space:normal;line-height:1.4}
-html[data-msb-header="compact"] .site-sub-toggle{width:36px;min-height:36px;margin-right:8px}
-html[data-msb-header="compact"] .site-submenu{position:static;flex-basis:100%;max-width:none;width:100%;box-shadow:none;border:0;padding:0 0 6px 8px;border-radius:0;display:none}
-html[data-msb-header="compact"] .site-menu-item.has-children:hover .site-submenu,html[data-msb-header="compact"] .site-menu-item.has-children:focus-within .site-submenu{display:none}
-html[data-msb-header="compact"] .site-menu-item.has-children.is-open .site-submenu{display:block}
+@media (max-width:820px) and (orientation:portrait), (max-width:600px) and (orientation:landscape), (min-width:821px) and (max-width:1100px) and (orientation:portrait) and (pointer:coarse){
+ .site-nav-inner{padding:0 12px;gap:8px}
+ .site-nav-toggle{display:grid;order:0;width:40px;height:40px;font-size:25px}
+ .site-nav-brand{order:1;font-size:18px}
+ .site-nav-brand span{max-width:calc(100vw - 158px)}
+ .site-nav-actions{order:2;flex:0 0 auto;margin-left:auto}
+ .site-nav-links,.site-nav-links.align-left{display:flex;position:fixed;top:0;left:0;right:auto;bottom:0;width:min(250px,70vw);height:100vh;height:100dvh;max-height:none;overflow-y:auto;overscroll-behavior:contain;background:#192438;color:#ffffff;border:0;box-shadow:10px 0 28px #0005;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0 0 16px;z-index:1102;margin:0;transform:translateX(-105%);visibility:hidden;pointer-events:none;transition:transform .22s ease,visibility .22s}
+ .site-nav-links.mobile-open{transform:translateX(0);visibility:visible;pointer-events:auto}
+ .site-nav-drawer-top{display:flex;align-items:center;gap:0;min-height:48px;padding:6px 10px;border-bottom:0}
+ .site-menu-item{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:0;min-height:44px}
+ .site-menu-item>a{max-width:none;flex:1;padding:10px 16px;font-size:15px;white-space:normal;line-height:1.4}
+ .site-sub-toggle{width:36px;min-height:36px;margin-right:8px}
+ .site-submenu{position:static;flex-basis:100%;max-width:none;width:100%;box-shadow:none;border:0;padding:0 0 6px 8px;border-radius:0;display:none}
+ .site-menu-item.has-children:hover .site-submenu,.site-menu-item.has-children:focus-within .site-submenu{display:none}
+ .site-menu-item.has-children.is-open .site-submenu{display:block}
+}
+/* v3.19: keep the compact header from doubling over the authored hero. */
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-header{height:calc(40px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-header.msb-header-shrink.msb-header-shrunk{height:calc(27px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-brand{font-size:calc(18px * var(--msb-gecko-header-factor,1));gap:calc(9px * var(--msb-gecko-header-factor,1));min-width:0}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-toggle{width:calc(40px * var(--msb-gecko-header-factor,1));height:calc(40px * var(--msb-gecko-header-factor,1));font-size:calc(25px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-search-toggle{width:calc(38px * var(--msb-gecko-header-factor,1));height:calc(38px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-search-toggle svg{width:calc(21px * var(--msb-gecko-header-factor,1));height:calc(21px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-inner{padding-inline:calc(12px * var(--msb-gecko-header-factor,1));gap:calc(8px * var(--msb-gecko-header-factor,1))}
 @media(prefers-reduced-motion:reduce){.site-nav-links{transition:none!important}}
 @media print{.site-nav-header{display:none!important}}
 
@@ -615,20 +672,30 @@ html[data-msb-header="compact"] .site-menu-item.has-children.is-open .site-subme
 body.site-nav-menu-open{overflow:hidden}
 .site-nav-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:1100}
 .site-nav-drawer-close{border:0;background:transparent;color:inherit;font-size:24px;line-height:1;cursor:pointer;width:36px;height:36px;display:grid;place-items:center}
-html[data-msb-header="compact"] .site-nav-inner{padding:0 12px;gap:8px}
-html[data-msb-header="compact"] .site-nav-toggle{display:grid;order:0;width:40px;height:40px;font-size:25px}
-html[data-msb-header="compact"] .site-nav-brand{order:1;font-size:12px}
-html[data-msb-header="compact"] .site-nav-brand span{max-width:calc(100vw - 158px)}
-html[data-msb-header="compact"] .site-nav-actions{order:2;flex:0 0 auto;margin-left:auto}
-html[data-msb-header="compact"] .site-nav-links,html[data-msb-header="compact"] .site-nav-links.align-left{display:flex;position:fixed;top:0;left:0;right:auto;bottom:0;width:min(250px,70vw);height:100vh;height:100dvh;max-height:none;overflow-y:auto;overscroll-behavior:contain;background:#192438;color:#ffffff;border:0;box-shadow:10px 0 28px #0005;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0 0 16px;z-index:1102;margin:0;transform:translateX(-105%);visibility:hidden;pointer-events:none;transition:transform .22s ease,visibility .22s}
-html[data-msb-header="compact"] .site-nav-links.mobile-open{transform:translateX(0);visibility:visible;pointer-events:auto}
-html[data-msb-header="compact"] .site-nav-drawer-top{display:flex;align-items:center;gap:0;min-height:48px;padding:6px 10px;border-bottom:0}
-html[data-msb-header="compact"] .site-menu-item{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:0;min-height:44px}
-html[data-msb-header="compact"] .site-menu-item>a{max-width:none;flex:1;padding:10px 16px;font-size:15px;white-space:normal;line-height:1.4}
-html[data-msb-header="compact"] .site-sub-toggle{width:36px;min-height:36px;margin-right:8px}
-html[data-msb-header="compact"] .site-submenu{position:static;flex-basis:100%;max-width:none;width:100%;box-shadow:none;border:0;padding:0 0 6px 8px;border-radius:0;display:none}
-html[data-msb-header="compact"] .site-menu-item.has-children:hover .site-submenu,html[data-msb-header="compact"] .site-menu-item.has-children:focus-within .site-submenu{display:none}
-html[data-msb-header="compact"] .site-menu-item.has-children.is-open .site-submenu{display:block}
+@media (max-width:820px) and (orientation:portrait), (max-width:600px) and (orientation:landscape), (min-width:821px) and (max-width:1100px) and (orientation:portrait) and (pointer:coarse){
+ .site-nav-inner{padding:0 12px;gap:8px}
+ .site-nav-toggle{display:grid;order:0;width:40px;height:40px;font-size:25px}
+ .site-nav-brand{order:1;font-size:12px}
+ .site-nav-brand span{max-width:calc(100vw - 158px)}
+ .site-nav-actions{order:2;flex:0 0 auto;margin-left:auto}
+ .site-nav-links,.site-nav-links.align-left{display:flex;position:fixed;top:0;left:0;right:auto;bottom:0;width:min(250px,70vw);height:100vh;height:100dvh;max-height:none;overflow-y:auto;overscroll-behavior:contain;background:#192438;color:#ffffff;border:0;box-shadow:10px 0 28px #0005;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0 0 16px;z-index:1102;margin:0;transform:translateX(-105%);visibility:hidden;pointer-events:none;transition:transform .22s ease,visibility .22s}
+ .site-nav-links.mobile-open{transform:translateX(0);visibility:visible;pointer-events:auto}
+ .site-nav-drawer-top{display:flex;align-items:center;gap:0;min-height:48px;padding:6px 10px;border-bottom:0}
+ .site-menu-item{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:0;min-height:44px}
+ .site-menu-item>a{max-width:none;flex:1;padding:10px 16px;font-size:15px;white-space:normal;line-height:1.4}
+ .site-sub-toggle{width:36px;min-height:36px;margin-right:8px}
+ .site-submenu{position:static;flex-basis:100%;max-width:none;width:100%;box-shadow:none;border:0;padding:0 0 6px 8px;border-radius:0;display:none}
+ .site-menu-item.has-children:hover .site-submenu,.site-menu-item.has-children:focus-within .site-submenu{display:none}
+ .site-menu-item.has-children.is-open .site-submenu{display:block}
+}
+/* v3.19: keep the compact header from doubling over the authored hero. */
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-header{height:calc(38px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-header.msb-header-shrink.msb-header-shrunk{height:calc(26px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-brand{font-size:calc(12px * var(--msb-gecko-header-factor,1));gap:calc(9px * var(--msb-gecko-header-factor,1));min-width:0}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-toggle{width:calc(40px * var(--msb-gecko-header-factor,1));height:calc(40px * var(--msb-gecko-header-factor,1));font-size:calc(25px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-search-toggle{width:calc(38px * var(--msb-gecko-header-factor,1));height:calc(38px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-search-toggle svg{width:calc(21px * var(--msb-gecko-header-factor,1));height:calc(21px * var(--msb-gecko-header-factor,1))}
+html[data-msb-gecko-high-zoom="true"][data-msb-header="compact"] .site-nav-inner{padding-inline:calc(12px * var(--msb-gecko-header-factor,1));gap:calc(8px * var(--msb-gecko-header-factor,1))}
 @media(prefers-reduced-motion:reduce){.site-nav-links{transition:none!important}}
 @media print{.site-nav-header{display:none!important}}
 
@@ -2033,6 +2100,44 @@ function msbZoomBridgeMetrics(browserZoom,available){
  const phoneScale=1.08;
  return {pcAt150,mobileText,phoneScale};
 }
+// v3.19: Gecko's browser magnification and the independently authored
+// tablet/mobile type sizes must not be multiplied without a transition.
+// Select the same early prominent text across all three profiles, then
+// fit the entire authored canvas (not its individual parts) to the target.
+function msbGeckoZoomReference(){
+ const candidates=[];
+ for(const item of document.querySelectorAll('main#page-top > .item')){
+  if(!/^(?:heading|text)$/.test(item.getAttribute('data-msb-part-type')||''))continue;
+  const names=['desktop','tablet','mobile'];
+  const sizes=names.map(name=>{
+   const el=item.querySelector('.txt.view-'+name);
+   if(!el||!el.textContent.trim())return 0;
+   return parseFloat(el.dataset.msbOriginalFontSize||el.style.fontSize||getComputedStyle(el).fontSize)||0;
+  });
+  if(sizes.every(n=>n>=8&&n<=200))candidates.push(sizes);
+  if(candidates.length>=12)break;
+ }
+ if(candidates.length){
+  // Authored DOM order favors the first section; anchor to its prominent
+  // heading rather than an unrelated small nav caption or a hidden copy.
+  const first=candidates.slice(0,6).sort((a,b)=>b[0]-a[0])[0];
+  return {desktop:first[0],tablet:first[1],mobile:first[2]};
+ }
+ const result={};
+ for(const name of ['desktop','tablet','mobile'])result[name]=msbProfileMedianTextPx(name);
+ return result;
+}
+function msbGeckoHighZoomScale(profile,zoom,rawWidth,base,reference){
+ const physicalWidth=rawWidth*zoom;
+ const desktopText=reference.desktop||16;
+ const profileText=reference[profile]||desktopText;
+ // Match the working PC160% surface in physical pixels. Increase gradually
+ // even on the 10% Gecko steps, and never let a responsive profile overflow
+ // the available width. A width-limited phone may plateau at high zoom.
+ const pcAt160=desktopText*Math.max(.1,(physicalWidth-81)/1000)*1.6;
+ const target=pcAt160*(1+.35*Math.max(0,zoom-1.6));
+ return Math.max(.01,Math.min(rawWidth/base,target/(profileText*zoom)));
+}
 function msbBridgeTabletSize(browserZoom,available,base){
  const tabletText=msbProfileMedianTextPx('tablet');
  const m=msbZoomBridgeMetrics(browserZoom,available);
@@ -2118,8 +2223,20 @@ function fit(){
   });
   const finePointer=!(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1);
   const stagePc=false; // v2.52: disabled the destructive guessed-overlap PC group reflow.
-  const stageMobile=finePointer&&active==='mobile'&&browserZoom>=2.35;
-  root.dataset.msbStepZoom=(stagePc||stageMobile)?'true':'false';
+  const geckoHighZoom=finePointer&&/Firefox|Waterfox/i.test(navigator.userAgent)&&
+    (window.self===window.top||hostPreview)&&browserZoom>1.605&&
+    (active==='tablet'||active==='mobile');
+  const stageMobile=finePointer&&active==='mobile'&&browserZoom>=2.35&&!geckoHighZoom;
+  root.dataset.msbStepZoom=(stagePc||stageMobile||geckoHighZoom)?'true':'false';
+  // Only the compact header's top row is capped; drawer text remains
+  // natively zoomable. Clear the factor immediately on leaving this stage.
+  if(geckoHighZoom){
+    root.dataset.msbGeckoHighZoom='true';
+    root.style.setProperty('--msb-gecko-header-factor',String(Math.min(1,2.35/browserZoom)));
+  }else{
+    delete root.dataset.msbGeckoHighZoom;
+    root.style.removeProperty('--msb-gecko-header-factor');
+  }
   if(stagePc){
     msbStepReflowPc(site,sourceParts.map(e=>({...e,visible:e.visible})),sourceBands,available,browserZoom);
     root.dataset.msbRigidPcZoom='false';
@@ -2159,11 +2276,18 @@ function fit(){
     // No per-part text resizing or collision reflow.  Center the complete
     // canvas; if it exceeds the viewport, initially show its middle.
     const originalPcScale=Math.max(.1,(available*browserZoom-81)/base);
-    const tabletBridge=active==='tablet'&&finePointer&&browserZoom>=1.70&&browserZoom<2.35
+    const tabletBridge=!geckoHighZoom&&active==='tablet'&&finePointer&&browserZoom>=1.70&&browserZoom<2.35
       ?msbBridgeTabletSize(browserZoom,available,base):null;
-    const actualRatio=(rigidPcZoom||rigidPcZoomOut)?originalPcScale:
+    const actualRatio=geckoHighZoom
+      ?msbGeckoHighZoomScale(active,browserZoom,rawAvailable,base,msbGeckoZoomReference()):
+      (rigidPcZoom||rigidPcZoomOut)?originalPcScale:
       tabletBridge!=null?tabletBridge:
       Math.max(.1,Math.min(fittingWidth/base,available/base)*zoomOutFactor);
+    if(geckoHighZoom){
+      site.style.setProperty('width',base+'px','important');
+      site.style.setProperty('max-width','none','important');
+      site.dataset.msbNarrowPhone='false';
+    }
     site.style.zoom='1';
     site.style.transformOrigin='top left';
     site.style.transform='scale('+actualRatio+')';
@@ -2171,7 +2295,7 @@ function fit(){
     // v2.46: center the PAINTED canvas, even when its scaled width exceeds
     // the viewport. A positive-only margin clamps the page to the left edge.
     // A symmetric negative left margin keeps the visual midpoint fixed.
-    site.style.marginLeft=((available-scaledPageWidth)/2)+'px';
+    site.style.marginLeft=(((geckoHighZoom?rawAvailable:available)-scaledPageWidth)/2)+'px';
     site.style.marginRight='0';
     site.style.marginBottom=((actualRatio-1)*site.offsetHeight)+'px';
     root.dataset.msbRigidPcZoom=rigidPcZoom?'true':'false';
@@ -3600,7 +3724,7 @@ function metrics(){
   const texts=all.flatMap(item=>[...item.querySelectorAll('.txt,.shape-caption')].filter(e=>css(e).display!=='none').map(e=>({item,e})));
   const interesting=texts.filter(({e})=>e.textContent.includes('仲介手数料')||e.textContent.includes('フリーソフトを制作'));
   const selected=[...interesting,...texts].filter((v,i,a)=>a.findIndex(w=>w.e===v.e)===i).slice(0,8);
-  return {time:new Date().toISOString(),userAgent:navigator.userAgent,viewport:{innerWidth:innerWidth,clientWidth:de.clientWidth,innerHeight:innerHeight,visualWidth:vv?.width??null,visualScale:vv?.scale??null,dpr:devicePixelRatio,orientation:screen.orientation?.type||null},layout:{mainWidth:main?.offsetWidth,mainHeight:main?.offsetHeight,inlineZoom:main?.style.zoom,computedZoom:css(main)?.zoom,scaledRect:rect(main),textAdjust:css(de)?.webkitTextSizeAdjust,fontLoading:document.fonts?.status??null,webFontReady:document.fonts?.check('21px "Noto Sans JP"')??null},examples:selected.map(({item,e})=>{const c=css(e);let fragments=null;try{const rng=document.createRange();rng.selectNodeContents(e);fragments=rng.getClientRects().length}catch(err){}return {id:item.id,box:rect(item),textBox:rect(e),cssWidth:c?.width,fontSize:c?.fontSize,fontFamily:c?.fontFamily,lineHeight:c?.lineHeight,letterSpacing:c?.letterSpacing,textAdjust:c?.webkitTextSizeAdjust,lineFragments:fragments,characters:e.textContent.length}})};
+  return {time:new Date().toISOString(),userAgent:navigator.userAgent,viewport:{innerWidth:innerWidth,clientWidth:de.clientWidth,innerHeight:innerHeight,visualWidth:vv?.width??null,visualScale:vv?.scale??null,dpr:devicePixelRatio,orientation:screen.orientation?.type||null},layout:{activeProfile:de.dataset.msbActive,browserZoom:window.__msbBrowserZoom?.(),zoomReference:window.__msbZoomReference?.(),mainWidth:main?.offsetWidth,mainHeight:main?.offsetHeight,inlineZoom:main?.style.zoom,computedZoom:css(main)?.zoom,scaledRect:rect(main),textAdjust:css(de)?.webkitTextSizeAdjust,fontLoading:document.fonts?.status??null,webFontReady:document.fonts?.check('21px "Noto Sans JP"')??null},examples:selected.map(({item,e})=>{const c=css(e);let fragments=null;try{const rng=document.createRange();rng.selectNodeContents(e);fragments=rng.getClientRects().length}catch(err){}return {id:item.id,box:rect(item),textBox:rect(e),cssWidth:c?.width,fontSize:c?.fontSize,fontFamily:c?.fontFamily,lineHeight:c?.lineHeight,letterSpacing:c?.letterSpacing,textAdjust:c?.webkitTextSizeAdjust,lineFragments:fragments,characters:e.textContent.length}})};
 }
 function show(){
   document.getElementById('msb-layout-diagnostics')?.remove();

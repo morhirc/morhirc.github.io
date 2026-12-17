@@ -17,6 +17,26 @@
   const initialRatio=initialOuter/initialInner;
   const frameTrim=initialRatio>=.93&&initialRatio<=1.07?initialRatio:1;
   const initialDpr=Math.max(.01,Number(window.devicePixelRatio)||1);
+  // v3.16: Firefox can scale both frame and viewport widths, and Brave Shields
+  // can mask outerWidth. In those browsers the frame ratio can stay at 1
+  // even when the page is zoomed. Use the change in DPR instead.
+  const dprZoomBrowser=/Firefox|FxiOS/i.test(navigator.userAgent)||!!navigator.brave;
+  const mobileZoomBrowser=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent);
+  let dprBase=initialDpr;
+  // Keep the reference within the same tab and origin when following links
+  // or reloading at a non-default page zoom. No permission or tracking.
+  if(dprZoomBrowser&&!mobileZoomBrowser&&window.self===window.top&&!forced){
+    try{
+      const key='msb:browserZoomDprBase:v1';
+      const saved=Number(sessionStorage.getItem(key));
+      const candidate=initialDpr/saved;
+      if(saved>=.25&&saved<=8&&Number.isFinite(candidate)&&candidate>=.2&&candidate<=5){
+        dprBase=saved;
+      }else{
+        sessionStorage.setItem(key,String(initialDpr));
+      }
+    }catch{}
+  }
   function browserZoom(){
     // Published pages embedded elsewhere retain their normal responsive fit.
     // Only the SiteBuilder preview frame inherits the host browser zoom.
@@ -30,13 +50,21 @@
         return 1;
       }
     }catch{return 1;}
-    if(/iPad|iPhone|iPod|Android/i.test(navigator.userAgent))return 1;
+    if(mobileZoomBrowser)return 1;
     const inner=Math.max(1,Number(window.innerWidth)||1);
     const outer=Number(window.outerWidth)||0;
     const byFrame=outer/inner/frameTrim;
+    const byDpr=(Number(window.devicePixelRatio)||initialDpr)/dprBase;
+    const dprValid=Number.isFinite(byDpr)&&byDpr>=.2&&byDpr<=5;
+    if(dprZoomBrowser&&dprValid)return byDpr;
+    // If privacy settings hide the Brave-specific API, both widths still
+    // follow the CSS viewport. Use DPR only when frame zoom stays near 1
+    // and the width change agrees with the DPR change. Ordinary Chrome/Edge
+    // frame-zoom detection continues on its existing path.
+    if(dprValid&&Math.abs(byDpr-1)>.06&&Math.abs(byFrame-1)<.04&&
+       Math.abs(inner*byDpr/initialInner-1)<.04)return byDpr;
     if(Number.isFinite(byFrame)&&byFrame>=.2&&byFrame<=5)return byFrame;
-    const byDpr=(Number(window.devicePixelRatio)||initialDpr)/initialDpr;
-    return Number.isFinite(byDpr)&&byDpr>=.2&&byDpr<=5?byDpr:1;
+    return dprValid?byDpr:1;
   }
   window.__msbBrowserZoom=browserZoom;
   function landscape(){
@@ -146,7 +174,7 @@
   window.addEventListener('orientationchange',()=>requestAnimationFrame(apply),{passive:true});
   document.addEventListener('DOMContentLoaded',apply,{once:true});
 })();</script>
-<meta name="generator" content="morhirc Site Builder v3.15">
+<meta name="generator" content="morhirc Site Builder v3.16">
 <title>Windowsコマンド集 | morhirc</title>
 <meta name="description" content="Windowsの状態確認やネットワーク障害の切り分け、 トラブルシューティングで使用するコマンドをまとめています。">
 <link rel="canonical" href="https://morhirc.github.io/windows%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E9%9B%86/">

@@ -1914,7 +1914,7 @@ function scheduleEstimate(){
  if(type===&#39;image/png&#39;&amp;&amp;(manualTarget||![&#39;auto&#39;,&#39;lossless&#39;,&#39;resize&#39;].includes(pngMode()))){
   if(manualTarget){const limit=Number($(&#39;target&#39;).value)*Number($(&#39;targetunit&#39;).value);if(!Number.isFinite(limit)||limit&lt;=0){$(&#39;estimate-note&#39;).textContent=&#39;目標サイズを正しく入力してください。&#39;;return;}}
   else{$(&#39;target&#39;).value=&#39;&#39;;$(&#39;target&#39;).placeholder=&#39;任意で指定&#39;;}
-  $(&#39;estimate-note&#39;).textContent=pngMode()===&#39;resize&#39;?&#39;従来方式：目標容量まで解像度を縮小します。&#39;:&#39;指定寸法を維持します。圧縮後の容量は変換後に表示します。&#39;;return;
+  $(&#39;estimate-note&#39;).textContent=pngMode()===&#39;resize&#39;?&#39;従来方式：目標容量まで解像度を縮小します。&#39;:(pngMode()===&#39;auto&#39;?&#39;指定寸法を維持し、目標容量以下で高画質な圧縮を探索します。&#39;:&#39;指定寸法を維持します。圧縮後の容量は変換後に表示します。&#39;);return;
  }
  $(&#39;target&#39;).placeholder=&#39;現在の容量&#39;;
  $(&#39;estimate-note&#39;).textContent=&#39;計算中…&#39;;
@@ -2449,15 +2449,16 @@ function pngCodecWorker(){
  function rowsFiltered(raw,stride,h,bpp){const dst=new Uint8Array((stride+1)*h),tmp=new Uint8Array(stride),best=new Uint8Array(stride);for(let y=0;y&lt;h;y++){const off=y*stride;let bestScore=Infinity,bestType=0;for(let t=0;t&lt;5;t++){let score=0;for(let x=0;x&lt;stride;x++){const a=x&gt;=bpp?raw[off+x-bpp]:0,b=y?raw[off+x-stride]:0,c=y&amp;&amp;x&gt;=bpp?raw[off+x-stride-bpp]:0;const predict=t===0?0:t===1?a:t===2?b:t===3?(a+b)&gt;&gt;1:paeth(a,b,c);const v=(raw[off+x]-predict)&amp;255;tmp[x]=v;score+=Math.min(v,256-v);}if(score&lt;bestScore){bestScore=score;bestType=t;best.set(tmp);}}const pos=y*(stride+1);dst[pos]=bestType;dst.set(best,pos+1);}return dst;}
  function exactPalette(pixels,max){const map=new Map(),palette=[],indices=new Uint8Array(pixels.length/4);for(let i=0,j=0;i&lt;pixels.length;i+=4,j++){const a=pixels[i+3],key=a===0?0:((pixels[i]&lt;&lt;24)|(pixels[i+1]&lt;&lt;16)|(pixels[i+2]&lt;&lt;8)|a)&gt;&gt;&gt;0;let idx=map.get(key);if(idx===undefined){if(palette.length&gt;=max)return null;idx=palette.length;map.set(key,idx);palette.push(a===0?[0,0,0,0]:[pixels[i],pixels[i+1],pixels[i+2],a]);}indices[j]=idx;}return {palette,indices,exact:true};}
  // Histogram in 5/5/5/5 bits; accumulate original channel means, not truncated colors.
- function histogram(pixels){const map=new Map(),keys=new Uint32Array(pixels.length/4);for(let i=0,j=0;i&lt;pixels.length;i+=4,j++){let r=pixels[i],g=pixels[i+1],b=pixels[i+2],a=pixels[i+3];if(a===0)r=g=b=0;const key=a===0?0:a===255?(((r&gt;&gt;3)&lt;&lt;15)|((g&gt;&gt;3)&lt;&lt;10)|((b&gt;&gt;3)&lt;&lt;5)|31):(((r&gt;&gt;3)&lt;&lt;15)|((g&gt;&gt;3)&lt;&lt;10)|((b&gt;&gt;3)&lt;&lt;5)|Math.min(30,Math.max(1,a&gt;&gt;3)));keys[j]=key;let v=map.get(key);if(!v){v={key,n:0,s:[0,0,0,0],c:null};map.set(key,v);}v.n++;v.s[0]+=r;v.s[1]+=g;v.s[2]+=b;v.s[3]+=a;}const points=Array.from(map.values());for(const p of points)p.c=p.s.map(s=&gt;s/p.n);return {points,keys};}
+ function histogram(pixels,bits=5){const shift=8-bits,rs=bits*2+5,gs=bits+5;const map=new Map(),keys=new Uint32Array(pixels.length/4);for(let i=0,j=0;i&lt;pixels.length;i+=4,j++){let r=pixels[i],g=pixels[i+1],b=pixels[i+2],a=pixels[i+3];if(a===0)r=g=b=0;const key=a===0?0:a===255?(((r&gt;&gt;shift)&lt;&lt;rs)|((g&gt;&gt;shift)&lt;&lt;gs)|((b&gt;&gt;shift)&lt;&lt;5)|31):(((r&gt;&gt;shift)&lt;&lt;rs)|((g&gt;&gt;shift)&lt;&lt;gs)|((b&gt;&gt;shift)&lt;&lt;5)|Math.min(30,Math.max(1,a&gt;&gt;3)));keys[j]=key;let v=map.get(key);if(!v){v={key,n:0,s:[0,0,0,0],c:null};map.set(key,v);}v.n++;v.s[0]+=r;v.s[1]+=g;v.s[2]+=b;v.s[3]+=a;}const points=Array.from(map.values());for(const p of points)p.c=p.s.map(s=&gt;s/p.n);return {points,keys,bits};}
+ function histogramOpaque(pixels,bits){const shift=8-bits,map=new Map(),keys=new Uint32Array(pixels.length/4);for(let i=0,j=0;i&lt;pixels.length;i+=4,j++){const r=pixels[i],g=pixels[i+1],b=pixels[i+2],key=((r&gt;&gt;shift)&lt;&lt;(2*bits))|((g&gt;&gt;shift)&lt;&lt;bits)|(b&gt;&gt;shift);keys[j]=key;let p=map.get(key);if(!p){p={key,n:0,s:[0,0,0,0],c:null};map.set(key,p);}p.n++;p.s[0]+=r;p.s[1]+=g;p.s[2]+=b;p.s[3]+=255;}const points=Array.from(map.values());for(const p of points)p.c=p.s.map(s=&gt;s/p.n);return {points,keys,bits,lutSize:1&lt;&lt;(bits*3)};}
  const weight=[1,1.35,.85,2];
  function box(points){const min=[255,255,255,255],max=[0,0,0,0],sum=[0,0,0,0],sq=[0,0,0,0];let total=0;for(const p of points){total+=p.n;for(let k=0;k&lt;4;k++){const v=p.c[k];min[k]=Math.min(min[k],v);max[k]=Math.max(max[k],v);sum[k]+=p.s[k];sq[k]+=v*v*p.n;}}let axis=0,score=-1;for(let k=0;k&lt;4;k++){const v=(sq[k]-sum[k]*sum[k]/total)*weight[k];if(v&gt;score){axis=k;score=v;}}return {points,total,sum,axis,score:points.length&gt;1?score:-1};}
- function quantize(hist,max){const groups=[[],[],[]];for(const p of hist.points)groups[p.c[3]===0?0:p.c[3]===255?2:1].push(p);const boxes=groups.filter(g=&gt;g.length).map(box);while(boxes.length&lt;max){let idx=-1,score=-1;for(let i=0;i&lt;boxes.length;i++)if(boxes[i].score&gt;score){idx=i;score=boxes[i].score;}if(idx&lt;0)break;const b=boxes[idx],axis=b.axis,pts=b.points;pts.sort((a,b)=&gt;a.c[axis]-b.c[axis]);let count=0,cut=1;for(let j=0;j&lt;pts.length-1;j++){count+=pts[j].n;cut=j+1;if(count&gt;=b.total/2)break;}boxes.splice(idx,1,box(pts.slice(0,cut)),box(pts.slice(cut)));}
+ function quantize(hist,max,wide=false){const groups=[[],[],[]];for(const p of hist.points)groups[p.c[3]===0?0:p.c[3]===255?2:1].push(p);const boxes=groups.filter(g=&gt;g.length).map(box);while(boxes.length&lt;max){let idx=-1,score=-1;for(let i=0;i&lt;boxes.length;i++)if(boxes[i].score&gt;score){idx=i;score=boxes[i].score;}if(idx&lt;0)break;const b=boxes[idx],axis=b.axis,pts=b.points;pts.sort((a,b)=&gt;a.c[axis]-b.c[axis]);let count=0,cut=1;for(let j=0;j&lt;pts.length-1;j++){count+=pts[j].n;cut=j+1;if(count&gt;=b.total/2)break;}boxes.splice(idx,1,box(pts.slice(0,cut)),box(pts.slice(cut)));}
  const palette=boxes.map(b=&gt;b.sum.map(s=&gt;Math.round(s/b.total)));
  // Preserve exact alpha endpoints when a box contains only fully opaque/transparent pixels.
  // Use nearest palette color for histogram bins (no dithering, suited to UI/text).
- const lut=new Uint16Array(1&lt;&lt;20);for(const p of hist.points){let best=Infinity,idx=0;for(let j=0;j&lt;palette.length;j++){const c=palette[j];if((p.c[3]===0)!==(c[3]===0)||(p.c[3]===255)!==(c[3]===255))continue;let d=0;for(let k=0;k&lt;4;k++){const delta=p.c[k]-c[k];d+=delta*delta*weight[k];}if(d&lt;best){best=d;idx=j;}}lut[p.key]=idx;}
- const indices=new Uint16Array(hist.keys.length);for(let i=0;i&lt;indices.length;i++)indices[i]=lut[hist.keys[i]];
+ const lut=wide?new Uint16Array((hist.lutSize||1&lt;&lt;(hist.bits*3+5))):new Uint8Array((hist.lutSize||1&lt;&lt;(hist.bits*3+5)));if(wide){for(let j=0;j&lt;boxes.length;j++)for(const p of boxes[j].points)lut[p.key]=j;}else for(const p of hist.points){let best=Infinity,idx=0;for(let j=0;j&lt;palette.length;j++){const c=palette[j];if((p.c[3]===0)!==(c[3]===0)||(p.c[3]===255)!==(c[3]===255))continue;let d=0;for(let k=0;k&lt;4;k++){const delta=p.c[k]-c[k];d+=delta*delta*weight[k];}if(d&lt;best){best=d;idx=j;}}lut[p.key]=idx;}
+ const indices=wide?new Uint16Array(hist.keys.length):new Uint8Array(hist.keys.length);for(let i=0;i&lt;indices.length;i++)indices[i]=lut[hist.keys[i]];
  return {palette,indices,exact:false};}
  async function encodeIndexed(result,w,h){const {palette,indices}=result,n=palette.length,depth=n&lt;=2?1:n&lt;=4?2:n&lt;=16?4:8,stride=Math.ceil(w*depth/8);const packed=new Uint8Array(stride*h);for(let y=0;y&lt;h;y++)for(let x=0;x&lt;w;x++){const bit=x*depth;packed[y*stride+(bit&gt;&gt;3)]|=indices[y*w+x]&lt;&lt;(8-depth-(bit&amp;7));}
  const zero=new Uint8Array((stride+1)*h);for(let y=0;y&lt;h;y++)zero.set(packed.subarray(y*stride,(y+1)*stride),y*(stride+1)+1);
@@ -2465,23 +2466,63 @@ function pngCodecWorker(){
  const header=new Uint8Array(13);header.set(be(w));header.set(be(h),4);header[8]=depth;header[9]=3;
  const colors=new Uint8Array(n*3),alpha=new Uint8Array(n);let lastAlpha=-1;palette.forEach((p,i)=&gt;{colors.set(p.slice(0,3),i*3);alpha[i]=p[3];if(p[3]!==255)lastAlpha=i;});
  const chunks=[signature,chunk(&#39;IHDR&#39;,header),chunk(&#39;PLTE&#39;,colors)];if(lastAlpha&gt;=0)chunks.push(chunk(&#39;tRNS&#39;,alpha.slice(0,lastAlpha+1)));chunks.push(chunk(&#39;IDAT&#39;,data),chunk(&#39;IEND&#39;,new Uint8Array()));return new Blob(chunks,{type:&#39;image/png&#39;});}
- async function encodeDirect(raw,w,h){
- const opaque=raw.every((v,i)=&gt;i%4!==3||v===255), channels=opaque?3:4;
- let packed=raw;if(opaque){packed=new Uint8Array(w*h*3);for(let i=0,j=0;i&lt;raw.length;i+=4,j+=3){packed[j]=raw[i];packed[j+1]=raw[i+1];packed[j+2]=raw[i+2];}}
- const stride=w*channels, header=new Uint8Array(13);header.set(be(w));header.set(be(h),4);header[8]=8;header[9]=opaque?2:6;
- const data=await deflate(rowsFiltered(packed,stride,h,channels));return new Blob([signature,chunk(&#39;IHDR&#39;,header),chunk(&#39;IDAT&#39;,data),chunk(&#39;IEND&#39;,new Uint8Array())],{type:&#39;image/png&#39;});
+ // Truecolor PNG with adjustable RGB precision; preserve every alpha sample.
+ async function encodeTruecolor(rgba,w,h,step,opaque){
+  const channels=opaque?3:4,raw=new Uint8Array(w*h*channels),table=Uint8Array.from({length:256},(_,v)=&gt;Math.min(255,Math.round(v/step)*step));
+  let error=0;
+  for(let i=0,j=0;i&lt;rgba.length;i+=4){const a=rgba[i+3],alpha=a/255;for(let k=0;k&lt;3;k++){const v=rgba[i+k],q=a?table[v]:0;raw[j++]=q;error+=(v-q)**2*weight[k]*alpha*alpha;}if(!opaque)raw[j++]=a;}
+  const stride=w*channels,filtered=rowsFiltered(raw,stride,h,channels),data=await deflate(filtered);
+  const header=new Uint8Array(13);header.set(be(w));header.set(be(h),4);header[8]=8;header[9]=opaque?2:6;
+  return {blob:new Blob([signature,chunk(&#39;IHDR&#39;,header),chunk(&#39;IDAT&#39;,data),chunk(&#39;IEND&#39;,new Uint8Array())],{type:&#39;image/png&#39;}),step,exact:step===1,distortion:error};
  }
- function score(raw,indices,palette){let error=0;for(let j=0,i=0;j&lt;indices.length;j++,i+=4){const c=palette[indices[j]],a=raw[i+3]/255,b=c[3]/255;for(let k=0;k&lt;3;k++){const d=raw[i+k]*a-c[k]*b;error+=weight[k]*d*d;}error+=2*(raw[i+3]-c[3])**2;}return error;}
- self.onmessage=async({data})=&gt;{try{const {pixels,width,height,mode,limit}=data,rgba=new Uint8Array(pixels);let smallest=null,best=null;
- function consider(item){if(!smallest||item.blob.size&lt;smallest.blob.size)smallest=item;if((!limit||item.blob.size&lt;=limit)&amp;&amp;(!best||item.error&lt;best.error||(item.error===best.error&amp;&amp;item.blob.size&lt;best.blob.size)))best=item;}
- const auto=mode===&#39;auto&#39;,lossless=mode===&#39;lossless&#39;;
- if(auto||lossless){consider({blob:await encodeDirect(rgba,width,height),exact:true,error:0,colors:0});}
- let result=exactPalette(rgba,auto||lossless?256:Number(mode));if(result){consider({blob:await encodeIndexed(result,width,height),colors:result.palette.length,exact:true,error:0});}
- if(best||lossless){self.postMessage(best||smallest);return;}
- const hist=histogram(rgba),counts=auto?[1024,512,384,256,192,128,96,64,48,32,24,16]:[Number(mode)];
- for(const count of counts){result=quantize(hist,count);const {palette,indices}=result;let blob;if(palette.length&lt;=256){blob=await encodeIndexed(result,width,height);}else{const raw=new Uint8Array(rgba.length);for(let i=0;i&lt;indices.length;i++)raw.set(palette[indices[i]],i*4);blob=await encodeDirect(raw,width,height);}
- consider({blob,colors:palette.length,exact:false,error:score(rgba,indices,palette)});}
- self.postMessage(best||smallest);
+ function indexedError(rgba,result){let error=0;const {indices,palette}=result;for(let i=0,j=0;i&lt;rgba.length;i+=4,j++){const p=palette[indices[j]],a=rgba[i+3]/255,b=p[3]/255;for(let k=0;k&lt;3;k++)error+=(rgba[i+k]*a-p[k]*b)**2*weight[k];error+=(rgba[i+3]-p[3])**2*weight[3];}return error;}
+ self.onmessage=async({data})=&gt;{try{
+  const {pixels,width,height,mode,limit}=data,rgba=new Uint8Array(pixels);
+  const auto=mode===&#39;auto&#39;,max=auto||mode===&#39;lossless&#39;?256:Number(mode);
+  let result=exactPalette(rgba,max),smallest=null,best=null;
+  function consider(item){if(!smallest||item.blob.size&lt;smallest.blob.size)smallest=item;if((!limit||item.blob.size&lt;=limit)&amp;&amp;(!best||item.distortion&lt;best.distortion||(item.distortion===best.distortion&amp;&amp;item.blob.size&lt;best.blob.size)))best=item;return !limit||item.blob.size&lt;=limit;}
+  if(result){const blob=await encodeIndexed(result,width,height),item={blob,colors:result.palette.length,exact:true,distortion:0};consider(item);if(!auto||best){self.postMessage(item);return;}}
+  let opaque=true;for(let i=3;i&lt;rgba.length;i+=4){if(rgba[i]!==255){opaque=false;break;}}
+  if(auto||mode===&#39;lossless&#39;){
+   const exact=await encodeTruecolor(rgba,width,height,1,opaque);consider(exact);
+   if(best||mode===&#39;lossless&#39;){self.postMessage(best||smallest);return;}
+  }
+  const hist=histogram(rgba),seen=new Map();
+  async function indexed(count){if(seen.has(count))return seen.get(count);const r=quantize(hist,count),blob=await encodeIndexed(r,width,height),item={blob,colors:r.palette.length,exact:false,distortion:(!limit||blob.size&lt;=limit)?indexedError(rgba,r):Infinity};const fits=consider(item);seen.set(count,fits);return fits;}
+  if(!auto){await indexed(max);self.postMessage(best||smallest);return;}
+  // Search the palette range at single-color resolution instead of fixed presets.
+  let upper=256,lower=0;
+  for(const count of [256,192,128,96,64,48,32,24,16]){if(await indexed(count)){lower=count;break;}upper=count;}
+  if(lower&amp;&amp;lower&lt;upper){while(upper-lower&gt;1){const mid=(lower+upper)&gt;&gt;1;if(await indexed(mid))lower=mid;else upper=mid;}for(const n of [lower-2,lower-1,lower+1,lower+2,lower+4])if(n&gt;=16&amp;&amp;n&lt;=256)await indexed(n);}
+  // Extend the adaptive palette beyond the indexed PNG format&#39;s 256-color limit.
+  // Encode larger palettes as ordinary RGB/RGBA PNG, not invalid indexed PNG.
+  const wideHist=lower?(opaque?histogramOpaque(rgba,width*height&lt;=2000000?7:6):histogram(rgba,6)):null;
+  if(lower){
+   const precise=new Map();async function refine(n){if(precise.has(n))return precise.get(n);const r=quantize(wideHist,n),blob=await encodeIndexed(r,width,height),fits=consider({blob,colors:r.palette.length,exact:false,distortion:indexedError(rgba,r)});precise.set(n,fits);return fits;}
+   if(!await refine(lower)){let lo=16,hi=lower;if(await refine(lo)){while(hi-lo&gt;1){const mid=(lo+hi)&gt;&gt;1;if(await refine(mid))lo=mid;else hi=mid;}}}
+   else if(lower&lt;256){let lo=lower,hi=256;if(!await refine(hi)){while(hi-lo&gt;1){const mid=(lo+hi)&gt;&gt;1;if(await refine(mid))lo=mid;else hi=mid;}}}
+  }
+  // Try the coarser histogram as well; it can compress more efficiently.
+  let activeWideHist=hist;
+  async function wideCandidate(count){
+   const r=quantize(activeWideHist,count,true),channels=opaque?3:4,raw=new Uint8Array(width*height*channels);let distortion=0;
+   for(let i=0,j=0,k=0;i&lt;rgba.length;i+=4,k++){
+    const p=r.palette[r.indices[k]],a=rgba[i+3]/255;
+    for(let c=0;c&lt;3;c++){raw[j++]=p[c];distortion+=(rgba[i+c]-p[c])**2*weight[c]*a*a;}
+    if(!opaque)raw[j++]=rgba[i+3];
+   }
+   const stride=width*channels,filtered=rowsFiltered(raw,stride,height,channels),aData=await deflate(filtered),zero=new Uint8Array((stride+1)*height);for(let y=0;y&lt;height;y++)zero.set(raw.subarray(y*stride,(y+1)*stride),y*(stride+1)+1);const bData=await deflate(zero),data=aData.length&lt;=bData.length?aData:bData;
+   const header=new Uint8Array(13);header.set(be(width));header.set(be(height),4);header[8]=8;header[9]=opaque?2:6;
+   const item={blob:new Blob([signature,chunk(&#39;IHDR&#39;,header),chunk(&#39;IDAT&#39;,data),chunk(&#39;IEND&#39;,new Uint8Array())],{type:&#39;image/png&#39;}),colors:r.palette.length,wide:true,exact:false,distortion};
+   return consider(item);
+  }
+  if(lower===256){
+   let lo=256,hi=0;const cap=Math.min(4096,activeWideHist.points.length);
+   for(const n of [512,1024,2048,4096]){const count=Math.min(n,cap);if(count&lt;=lo)break;if(await wideCandidate(count)){lo=count;if(count===cap)break;}else{hi=count;break;}}
+   if(hi){for(let i=0;i&lt;3&amp;&amp;hi-lo&gt;8;i++){const mid=(hi+lo)&gt;&gt;1;if(await wideCandidate(mid))lo=mid;else hi=mid;}}
+   if(lo&gt;256){activeWideHist=wideHist;await wideCandidate(lo);}
+  }
+  self.postMessage(best||smallest);
  }catch(error){self.postMessage({error:error.message||String(error)});}};
 }
 const pngMetadata=new WeakMap();
@@ -2496,11 +2537,11 @@ async function encodePng(canvas,limit=0,mode=pngMode()){
  // Guard memory for very large images; explicit resize is still available.
  if(canvas.width*canvas.height&gt;16000000)throw Error(&#39;PNG減色圧縮は1600万画素以内でご利用ください。&#39;);
  const result=await pngIndexed(canvas,mode,limit);
- if(result.blob){pngMetadata.set(result.blob,{...meta,method:result.exact?(result.colors?&#39;可逆圧縮（&#39;+result.colors+&#39;色）&#39;:&#39;可逆圧縮（最適化）&#39;):result.colors+&#39;色に減色&#39;});if((!limit||result.blob.size&lt;=limit)&amp;&amp;(mode!==&#39;lossless&#39;||result.blob.size&lt;native.size))return result.blob;}
+ if(result.blob){pngMetadata.set(result.blob,{...meta,method:result.wide?&#39;フルカラー減色（約&#39;+result.colors+&#39;色のRGB）&#39;:result.step?(result.exact?&#39;可逆圧縮&#39;:&#39;フルカラー減色（RGB間隔 &#39;+result.step+&#39;）&#39;):(result.exact?&#39;可逆圧縮（&#39;+result.colors+&#39;色）&#39;:result.colors+&#39;色に減色&#39;)});if((!limit||result.blob.size&lt;=limit)&amp;&amp;(mode!==&#39;lossless&#39;||result.blob.size&lt;native.size))return result.blob;}
  if(limit)throw Error(`指定寸法のまま目標容量に収まりません（${result.blob?&#39;最小候補 &#39;+readable(result.blob.size):&#39;可逆 &#39;+readable(native.size)}）。JPEG・色数・寸法を変更してください。`);
  return native;
 }
-function updatePngSettings(){const active=type===&#39;image/png&#39;;$(&#39;png-compression-row&#39;).classList.toggle(&#39;hidden&#39;,!active);$(&#39;png-engine-note&#39;).classList.toggle(&#39;hidden&#39;,!active);const notes={auto:&#39;指定した寸法を維持し、可逆圧縮と最大1024色〜16色の候補を比較し、目標容量内で画素差が最小の候補を選択します。容量指定なしは可逆です。&#39;,lossless:&#39;指定した寸法・色を維持します。目標容量に収まらない場合は変換を中止します。&#39;,resize:&#39;従来方式：色を維持し、目標容量まで解像度を縮小します。&#39;};$(&#39;png-engine-note&#39;).textContent=notes[pngMode()]||&#39;指定した寸法を維持し、選択した色数以下に減色します。半透明は近似される場合があります。&#39;;}
+function updatePngSettings(){const active=type===&#39;image/png&#39;;$(&#39;png-compression-row&#39;).classList.toggle(&#39;hidden&#39;,!active);$(&#39;png-engine-note&#39;).classList.toggle(&#39;hidden&#39;,!active);const notes={auto:&#39;指定寸法を維持し、可逆圧縮・フルカラー減色・パレット減色を比較。目標容量以下で画質を優先します。容量指定なしは可逆です。&#39;,lossless:&#39;指定した寸法・色を維持します。目標容量に収まらない場合は変換を中止します。&#39;,resize:&#39;従来方式：色を維持し、目標容量まで解像度を縮小します。&#39;};$(&#39;png-engine-note&#39;).textContent=notes[pngMode()]||&#39;指定した寸法を維持し、選択した色数以下に減色します。半透明は近似される場合があります。&#39;;}
 
 async function compressPngToTarget(canvas,limit){
  if(pngMode()!==&#39;resize&#39;)return encodePng(canvas,limit);

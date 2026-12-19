@@ -1577,7 +1577,7 @@ main:has(&gt; #epubLanding:not(.hidden)) {
 &lt;label class=&quot;pdf-form-row&quot;&gt;著者名（任意）&lt;input id=&quot;epub-image-author&quot; type=&quot;text&quot; placeholder=&quot;著者名&quot; maxlength=&quot;150&quot;&gt;&lt;/label&gt;
 &lt;label class=&quot;pdf-form-row&quot;&gt;画像画質（JPEG）&lt;div class=&quot;pdf-inline&quot;&gt;&lt;input id=&quot;epub-image-quality&quot; type=&quot;range&quot; min=&quot;50&quot; max=&quot;100&quot; value=&quot;92&quot;&gt;&lt;output id=&quot;epub-image-quality-out&quot;&gt;92%&lt;/output&gt;&lt;/div&gt;&lt;/label&gt;
 &lt;p class=&quot;pdf-sidebar-note&quot;&gt;選択した順序で1画像ずつページを作成します。一般的なEPUBリーダー向けのEPUB 3形式です。画像はJPEGに変換し、透明部分は白色になります。ネット接続不要です。&lt;/p&gt;
-&lt;/div&gt;&lt;label id=&quot;quality-row&quot;&gt;画質 &lt;input id=&quot;quality&quot; type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;100&quot;&gt;&lt;output id=&quot;qout&quot;&gt;100%&lt;/output&gt;&lt;/label&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;target&quot;&gt;目標サイズ&lt;/label&gt;&lt;input id=&quot;target&quot; type=&quot;number&quot; min=&quot;1&quot; step=&quot;1&quot; placeholder=&quot;現在の容量&quot;&gt;&lt;select id=&quot;targetunit&quot; aria-label=&quot;目標サイズの単位&quot;&gt;&lt;option value=&quot;1024&quot;&gt;KB&lt;/option&gt;&lt;option value=&quot;1048576&quot;&gt;MB&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;&lt;div class=&quot;help&quot; id=&quot;estimate-note&quot;&gt;変換後の容量を計算します。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;avif-engine-note&quot;&gt;目標サイズは容量の上限です。画質や画像内容によっては指定値より小さくなります。AVIFはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;heic-engine-note&quot;&gt;HEICはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;bmp-engine-note&quot;&gt;BMPは24bit・非圧縮形式です。画質調整はできません。透明部分は白色になります。目標サイズを指定した場合は画像の解像度を縮小して上限以内にします。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;tiff-engine-note&quot;&gt;TIFFは24bit RGB・非圧縮形式です。画質調整はありません。透明部分は白色になります。目標容量に応じて解像度を縮小します。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;jxl-engine-note&quot;&gt;JXL（JPEG XL）はブラウザ内のWebAssemblyで変換します。画質100%は可逆圧縮のため、99%台との間で容量が大きく変化する場合があります。目標容量は上限値です。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。Chromeなどでは出力したJXL画像を直接表示できない場合があります。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;png-engine-note&quot;&gt;PNG → PNG のサイズ変更・再保存に対応。透明部分を維持します。目標容量を指定した場合は、画質を落とす代わりに画像の縦横サイズを小さくして容量を調整します。&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;maxwidth&quot;&gt;幅 (px)&lt;/label&gt;&lt;input id=&quot;maxwidth&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;現在のpx&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;maxheight&quot;&gt;高さ (px)&lt;/label&gt;&lt;input id=&quot;maxheight&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;現在のpx&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;resizepercent&quot;&gt;縮小率 (%)&lt;/label&gt;&lt;input id=&quot;resizepercent&quot; type=&quot;number&quot; min=&quot;1&quot; max=&quot;100&quot; step=&quot;1&quot; value=&quot;100&quot;&gt;&lt;span class=&quot;help&quot;&gt;1%単位&lt;/span&gt;&lt;/div&gt;&lt;label&gt;&lt;input id=&quot;aspect&quot; type=&quot;checkbox&quot; checked&gt; 縦横比を維持する&lt;/label&gt;&lt;div class=&quot;help&quot;&gt;サイズ指定時は縮小します。目標容量に応じてさらに縮小する場合があります。&lt;/div&gt;&lt;/div&gt;&lt;button class=&quot;primary&quot; id=&quot;convert&quot; type=&quot;button&quot; disabled&gt;画像を変換する&lt;/button&gt;&lt;div class=&quot;status&quot; id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/div&gt;&lt;/aside&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/div&gt;&lt;label id=&quot;quality-row&quot;&gt;画質 &lt;input id=&quot;quality&quot; type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;100&quot;&gt;&lt;output id=&quot;qout&quot;&gt;100%&lt;/output&gt;&lt;/label&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;target&quot;&gt;目標サイズ&lt;/label&gt;&lt;input id=&quot;target&quot; type=&quot;number&quot; min=&quot;1&quot; step=&quot;1&quot; placeholder=&quot;現在の容量&quot;&gt;&lt;select id=&quot;targetunit&quot; aria-label=&quot;目標サイズの単位&quot;&gt;&lt;option value=&quot;1024&quot;&gt;KB&lt;/option&gt;&lt;option value=&quot;1048576&quot;&gt;MB&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;&lt;div class=&quot;help&quot; id=&quot;estimate-note&quot;&gt;変換後の容量を計算します。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;avif-engine-note&quot;&gt;目標サイズは容量の上限です。画質や画像内容によっては指定値より小さくなります。AVIFはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;heic-engine-note&quot;&gt;HEICはバックグラウンドで処理します。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;bmp-engine-note&quot;&gt;BMPは24bit・非圧縮形式です。画質調整はできません。透明部分は白色になります。目標サイズを指定した場合は画像の解像度を縮小して上限以内にします。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;tiff-engine-note&quot;&gt;TIFFは24bit RGB・非圧縮形式です。画質調整はありません。透明部分は白色になります。目標容量に応じて解像度を縮小します。&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;jxl-engine-note&quot;&gt;JXL（JPEG XL）はブラウザ内のWebAssemblyで変換します。画質100%は可逆圧縮のため、99%台との間で容量が大きく変化する場合があります。目標容量は上限値です。初回は変換エンジンの読み込みにネット接続が必要です。画像は送信されません。Chromeなどでは出力したJXL画像を直接表示できない場合があります。&lt;/div&gt;&lt;div class=&quot;field hidden&quot; id=&quot;png-compression-row&quot;&gt;&lt;label for=&quot;png-compression&quot;&gt;PNG圧縮方式&lt;/label&gt;&lt;select id=&quot;png-compression&quot;&gt;&lt;option value=&quot;auto&quot; selected&gt;自動（解像度優先）&lt;/option&gt;&lt;option value=&quot;lossless&quot;&gt;可逆圧縮（色数維持）&lt;/option&gt;&lt;option value=&quot;256&quot;&gt;減色：256色&lt;/option&gt;&lt;option value=&quot;128&quot;&gt;減色：128色&lt;/option&gt;&lt;option value=&quot;64&quot;&gt;減色：64色&lt;/option&gt;&lt;option value=&quot;32&quot;&gt;減色：32色&lt;/option&gt;&lt;option value=&quot;16&quot;&gt;減色：16色&lt;/option&gt;&lt;option value=&quot;resize&quot;&gt;解像度縮小（従来方式）&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;&lt;div class=&quot;help hidden&quot; id=&quot;png-engine-note&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;maxwidth&quot;&gt;幅 (px)&lt;/label&gt;&lt;input id=&quot;maxwidth&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;現在のpx&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;maxheight&quot;&gt;高さ (px)&lt;/label&gt;&lt;input id=&quot;maxheight&quot; type=&quot;number&quot; min=&quot;1&quot; placeholder=&quot;現在のpx&quot;&gt;&lt;/div&gt;&lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;resizepercent&quot;&gt;縮小率 (%)&lt;/label&gt;&lt;input id=&quot;resizepercent&quot; type=&quot;number&quot; min=&quot;1&quot; max=&quot;100&quot; step=&quot;1&quot; value=&quot;100&quot;&gt;&lt;span class=&quot;help&quot;&gt;1%単位&lt;/span&gt;&lt;/div&gt;&lt;label&gt;&lt;input id=&quot;aspect&quot; type=&quot;checkbox&quot; checked&gt; 縦横比を維持する&lt;/label&gt;&lt;div class=&quot;help&quot;&gt;サイズ指定時は縮小します。形式・圧縮方式によっては目標容量に応じてさらに縮小する場合があります。&lt;/div&gt;&lt;/div&gt;&lt;button class=&quot;primary&quot; id=&quot;convert&quot; type=&quot;button&quot; disabled&gt;画像を変換する&lt;/button&gt;&lt;div class=&quot;status&quot; id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/div&gt;&lt;/aside&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;input id=&quot;fileinput&quot; type=&quot;file&quot; accept=&quot;image/*,.heic,.heif,.jxl,.tif,.tiff&quot; multiple&gt;
 &lt;input id=&quot;folderinput&quot; type=&quot;file&quot; webkitdirectory directory multiple&gt;
 &lt;input id=&quot;pdfFileInput&quot; type=&quot;file&quot; accept=&quot;application/pdf,.pdf&quot;&gt;&lt;input id=&quot;epubFileInput&quot; type=&quot;file&quot; accept=&quot;application/epub+zip,.epub&quot;&gt;&lt;/main&gt;
@@ -1859,6 +1859,7 @@ let isConverting=false;function updateConvertAvailability(){ $(&#39;convert&#39;
   item.append(order);wrap.append(item)});updateCurrentInfo()}
 function openViewer(i){viewIndex=i;zoom=1;$(&#39;modal&#39;).classList.remove(&#39;hidden&#39;);showViewer()}function showViewer(){const f=selected[viewIndex];if(!f){$(&#39;modal&#39;).classList.add(&#39;hidden&#39;);return}$(&#39;modalname&#39;).textContent=f.name;$(&#39;modalimg&#39;).src=urlFor(f);$(&#39;meta&#39;).textContent=`${viewIndex+1} / ${selected.length}　・　${(f.size/1024/1024).toFixed(2)} MB`;$(&#39;prev&#39;).disabled=selected.length&lt;2;$(&#39;next&#39;).disabled=selected.length&lt;2;applyZoom()}function applyZoom(){$(&#39;modalimg&#39;).style.transform=`scale(${zoom})`;$(&#39;reset&#39;).textContent=Math.round(zoom*100)+&#39;%&#39;}function move(d){viewIndex=(viewIndex+d+selected.length)%selected.length;zoom=1;showViewer()}$(&#39;prev&#39;).onclick=()=&gt;move(-1);$(&#39;next&#39;).onclick=()=&gt;move(1);$(&#39;close&#39;).onclick=()=&gt; $(&#39;modal&#39;).classList.add(&#39;hidden&#39;);$(&#39;plus&#39;).onclick=()=&gt;{zoom=Math.min(5,zoom+.25);applyZoom()};$(&#39;minus&#39;).onclick=()=&gt;{zoom=Math.max(.25,zoom-.25);applyZoom()};$(&#39;reset&#39;).onclick=()=&gt;{zoom=1;applyZoom()};$(&#39;imgbox&#39;).addEventListener(&#39;wheel&#39;,e=&gt;{e.preventDefault();zoom=Math.max(.25,Math.min(5,zoom+(e.deltaY&lt;0?.15:-.15)));applyZoom()},{passive:false});document.addEventListener(&#39;keydown&#39;,e=&gt;{if($(&#39;modal&#39;).classList.contains(&#39;hidden&#39;))return;if(e.key===&#39;Escape&#39;)$(&#39;modal&#39;).classList.add(&#39;hidden&#39;);if(e.key===&#39;ArrowLeft&#39;)move(-1);if(e.key===&#39;ArrowRight&#39;)move(1)});
 $(&#39;formats&#39;).addEventListener(&#39;change&#39;,e=&gt;{const option=e.target.selectedOptions[0];if(!option||option.disabled)return;type=option.value;ext=option.dataset.ext||&#39;&#39;;$(&#39;avif-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/avif&#39;);$(&#39;heic-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/heic&#39;);$(&#39;bmp-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/bmp&#39;);$(&#39;tiff-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/tiff&#39;);$(&#39;jxl-engine-note&#39;).classList.toggle(&#39;hidden&#39;,type!==&#39;image/jxl&#39;);$(&#39;quality-row&#39;).classList.toggle(&#39;hidden&#39;,type===&#39;image/bmp&#39;||type===&#39;image/tiff&#39;||type===&#39;image/png&#39;);updateConvertAvailability();updateImagePdfSettings();scheduleEstimate()});$(&#39;quality&#39;).oninput=()=&gt;{$(&#39;qout&#39;).textContent=$(&#39;quality&#39;).value+&#39;%&#39;;scheduleEstimate()};
+$(&#39;png-compression&#39;).addEventListener(&#39;change&#39;,()=&gt;{updatePngSettings();scheduleEstimate()});
 function readable(bytes){return bytes&gt;=1048576?(bytes/1048576).toFixed(2)+&#39; MB&#39;:(bytes/1024).toFixed(1)+&#39; KB&#39;}
 let infoVersion=0, estimateVersion=0, estimateTimer=0, manualTarget=false, dimensions={width:0,height:0}, sizeEdited=false;
 function targetDisplay(bytes){const unit=Number($(&#39;targetunit&#39;).value);return unit===1024?String(Math.max(1,Math.round(bytes/1024))):String(Math.max(.01,Math.round(bytes/1048576*100)/100))}
@@ -1868,7 +1869,7 @@ function desiredDimensions(img){
  if($(&#39;aspect&#39;).checked){const scale=Math.min(w/ow,h/oh);return [Math.max(1,Math.round(ow*scale)),Math.max(1,Math.round(oh*scale))]}
  return [w,h];
 }
-function makeCanvas(img,w,h){if(w*h&gt;80000000||w&gt;16384||h&gt;16384)throw Error(&#39;指定寸法が大きすぎます&#39;);const c=document.createElement(&#39;canvas&#39;);c.width=w;c.height=h;const ctx=c.getContext(&#39;2d&#39;);if(type===&#39;image/jpeg&#39;||type===&#39;image/heic&#39;||type===&#39;image/bmp&#39;||type===&#39;image/tiff&#39;){ctx.fillStyle=&#39;#fff&#39;;ctx.fillRect(0,0,w,h)}ctx.drawImage(img,0,0,w,h);return c}
+function makeCanvas(img,w,h){if(w*h&gt;80000000||w&gt;16384||h&gt;16384)throw Error(&#39;指定寸法が大きすぎます&#39;);const c=document.createElement(&#39;canvas&#39;);c.width=w;c.height=h;const ctx=c.getContext(&#39;2d&#39;);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=&#39;high&#39;;if(type===&#39;image/jpeg&#39;||type===&#39;image/heic&#39;||type===&#39;image/bmp&#39;||type===&#39;image/tiff&#39;){ctx.fillStyle=&#39;#fff&#39;;ctx.fillRect(0,0,w,h)}ctx.drawImage(img,0,0,w,h);return c}
 function scheduleEstimate(){
  clearTimeout(estimateTimer);const token=++estimateVersion;
  if(!type){$(&#39;estimate-note&#39;).textContent=&#39;変換先の形式を選択してください。&#39;;return;}
@@ -1909,6 +1910,11 @@ function scheduleEstimate(){
   $(&#39;estimate-note&#39;).textContent=manualTarget?&#39;指定容量以下を目指して変換します（容量は変換後に確認）。&#39;:label+&#39;容量は変換後に表示します（事前計算なし）。&#39;;
   if(!manualTarget){$(&#39;target&#39;).value=&#39;&#39;;$(&#39;target&#39;).placeholder=&#39;任意で指定&#39;;}
   return;
+ }
+ if(type===&#39;image/png&#39;&amp;&amp;(manualTarget||![&#39;auto&#39;,&#39;lossless&#39;,&#39;resize&#39;].includes(pngMode()))){
+  if(manualTarget){const limit=Number($(&#39;target&#39;).value)*Number($(&#39;targetunit&#39;).value);if(!Number.isFinite(limit)||limit&lt;=0){$(&#39;estimate-note&#39;).textContent=&#39;目標サイズを正しく入力してください。&#39;;return;}}
+  else{$(&#39;target&#39;).value=&#39;&#39;;$(&#39;target&#39;).placeholder=&#39;任意で指定&#39;;}
+  $(&#39;estimate-note&#39;).textContent=pngMode()===&#39;resize&#39;?&#39;従来方式：目標容量まで解像度を縮小します。&#39;:&#39;指定寸法を維持します。圧縮後の容量は変換後に表示します。&#39;;return;
  }
  $(&#39;target&#39;).placeholder=&#39;現在の容量&#39;;
  $(&#39;estimate-note&#39;).textContent=&#39;計算中…&#39;;
@@ -2384,6 +2390,7 @@ async function compressTiffToTarget(canvas,limit){
 }
 
 async function encodeCanvas(canvas,mime,quality){
+ if(mime===&#39;image/png&#39;)return encodePng(canvas);
  if(mime===&#39;image/avif&#39;)return encodeAvif(canvas,quality);
  if(mime===&#39;image/heic&#39;)return encodeHeic(canvas,quality);
  if(mime===&#39;image/jxl&#39;)return encodeJxl(canvas,quality);
@@ -2430,7 +2437,73 @@ async function compressAvifToTarget(canvas,limit,baseQuality){
  }
  throw Error(&#39;AVIFの目標容量以下にできませんでした。目標サイズを大きくするか画像サイズを下げてください&#39;);
 }
+// Indexed PNG encoder: exact palette when possible; weighted median-cut otherwise.
+// Runs in a Worker; native zlib compression; alpha channel preserved in tRNS.
+function pngCodecWorker(){
+ const crcTable=Uint32Array.from({length:256},(_,n)=&gt;{for(let k=0;k&lt;8;k++)n=(n&amp;1)?0xedb88320^(n&gt;&gt;&gt;1):n&gt;&gt;&gt;1;return n&gt;&gt;&gt;0});
+ const be=n=&gt;Uint8Array.of(n&gt;&gt;&gt;24,n&gt;&gt;&gt;16,n&gt;&gt;&gt;8,n);
+ function chunk(name,data){const out=new Uint8Array(12+data.length);out.set(be(data.length));for(let i=0;i&lt;4;i++)out[4+i]=name.charCodeAt(i);out.set(data,8);let crc=0xffffffff;for(let i=4;i&lt;8+data.length;i++)crc=crcTable[(crc^out[i])&amp;255]^(crc&gt;&gt;&gt;8);out.set(be((crc^0xffffffff)&gt;&gt;&gt;0),8+data.length);return out;}
+ const signature=Uint8Array.of(137,80,78,71,13,10,26,10);
+ function paeth(a,b,c){const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);return pa&lt;=pb&amp;&amp;pa&lt;=pc?a:pb&lt;=pc?b:c;}
+ async function deflate(data){return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream(&#39;deflate&#39;))).arrayBuffer());}
+ function rowsFiltered(raw,stride,h,bpp){const dst=new Uint8Array((stride+1)*h),tmp=new Uint8Array(stride),best=new Uint8Array(stride);for(let y=0;y&lt;h;y++){const off=y*stride;let bestScore=Infinity,bestType=0;for(let t=0;t&lt;5;t++){let score=0;for(let x=0;x&lt;stride;x++){const a=x&gt;=bpp?raw[off+x-bpp]:0,b=y?raw[off+x-stride]:0,c=y&amp;&amp;x&gt;=bpp?raw[off+x-stride-bpp]:0;const predict=t===0?0:t===1?a:t===2?b:t===3?(a+b)&gt;&gt;1:paeth(a,b,c);const v=(raw[off+x]-predict)&amp;255;tmp[x]=v;score+=Math.min(v,256-v);}if(score&lt;bestScore){bestScore=score;bestType=t;best.set(tmp);}}const pos=y*(stride+1);dst[pos]=bestType;dst.set(best,pos+1);}return dst;}
+ function exactPalette(pixels,max){const map=new Map(),palette=[],indices=new Uint8Array(pixels.length/4);for(let i=0,j=0;i&lt;pixels.length;i+=4,j++){const a=pixels[i+3],key=a===0?0:((pixels[i]&lt;&lt;24)|(pixels[i+1]&lt;&lt;16)|(pixels[i+2]&lt;&lt;8)|a)&gt;&gt;&gt;0;let idx=map.get(key);if(idx===undefined){if(palette.length&gt;=max)return null;idx=palette.length;map.set(key,idx);palette.push(a===0?[0,0,0,0]:[pixels[i],pixels[i+1],pixels[i+2],a]);}indices[j]=idx;}return {palette,indices,exact:true};}
+ // Histogram in 5/5/5/5 bits; accumulate original channel means, not truncated colors.
+ function histogram(pixels){const map=new Map(),keys=new Uint32Array(pixels.length/4);for(let i=0,j=0;i&lt;pixels.length;i+=4,j++){let r=pixels[i],g=pixels[i+1],b=pixels[i+2],a=pixels[i+3];if(a===0)r=g=b=0;const key=a===0?0:a===255?(((r&gt;&gt;3)&lt;&lt;15)|((g&gt;&gt;3)&lt;&lt;10)|((b&gt;&gt;3)&lt;&lt;5)|31):(((r&gt;&gt;3)&lt;&lt;15)|((g&gt;&gt;3)&lt;&lt;10)|((b&gt;&gt;3)&lt;&lt;5)|Math.min(30,Math.max(1,a&gt;&gt;3)));keys[j]=key;let v=map.get(key);if(!v){v={key,n:0,s:[0,0,0,0],c:null};map.set(key,v);}v.n++;v.s[0]+=r;v.s[1]+=g;v.s[2]+=b;v.s[3]+=a;}const points=Array.from(map.values());for(const p of points)p.c=p.s.map(s=&gt;s/p.n);return {points,keys};}
+ const weight=[1,1.35,.85,2];
+ function box(points){const min=[255,255,255,255],max=[0,0,0,0],sum=[0,0,0,0],sq=[0,0,0,0];let total=0;for(const p of points){total+=p.n;for(let k=0;k&lt;4;k++){const v=p.c[k];min[k]=Math.min(min[k],v);max[k]=Math.max(max[k],v);sum[k]+=p.s[k];sq[k]+=v*v*p.n;}}let axis=0,score=-1;for(let k=0;k&lt;4;k++){const v=(sq[k]-sum[k]*sum[k]/total)*weight[k];if(v&gt;score){axis=k;score=v;}}return {points,total,sum,axis,score:points.length&gt;1?score:-1};}
+ function quantize(hist,max){const groups=[[],[],[]];for(const p of hist.points)groups[p.c[3]===0?0:p.c[3]===255?2:1].push(p);const boxes=groups.filter(g=&gt;g.length).map(box);while(boxes.length&lt;max){let idx=-1,score=-1;for(let i=0;i&lt;boxes.length;i++)if(boxes[i].score&gt;score){idx=i;score=boxes[i].score;}if(idx&lt;0)break;const b=boxes[idx],axis=b.axis,pts=b.points;pts.sort((a,b)=&gt;a.c[axis]-b.c[axis]);let count=0,cut=1;for(let j=0;j&lt;pts.length-1;j++){count+=pts[j].n;cut=j+1;if(count&gt;=b.total/2)break;}boxes.splice(idx,1,box(pts.slice(0,cut)),box(pts.slice(cut)));}
+ const palette=boxes.map(b=&gt;b.sum.map(s=&gt;Math.round(s/b.total)));
+ // Preserve exact alpha endpoints when a box contains only fully opaque/transparent pixels.
+ // Use nearest palette color for histogram bins (no dithering, suited to UI/text).
+ const lut=new Uint16Array(1&lt;&lt;20);for(const p of hist.points){let best=Infinity,idx=0;for(let j=0;j&lt;palette.length;j++){const c=palette[j];if((p.c[3]===0)!==(c[3]===0)||(p.c[3]===255)!==(c[3]===255))continue;let d=0;for(let k=0;k&lt;4;k++){const delta=p.c[k]-c[k];d+=delta*delta*weight[k];}if(d&lt;best){best=d;idx=j;}}lut[p.key]=idx;}
+ const indices=new Uint16Array(hist.keys.length);for(let i=0;i&lt;indices.length;i++)indices[i]=lut[hist.keys[i]];
+ return {palette,indices,exact:false};}
+ async function encodeIndexed(result,w,h){const {palette,indices}=result,n=palette.length,depth=n&lt;=2?1:n&lt;=4?2:n&lt;=16?4:8,stride=Math.ceil(w*depth/8);const packed=new Uint8Array(stride*h);for(let y=0;y&lt;h;y++)for(let x=0;x&lt;w;x++){const bit=x*depth;packed[y*stride+(bit&gt;&gt;3)]|=indices[y*w+x]&lt;&lt;(8-depth-(bit&amp;7));}
+ const zero=new Uint8Array((stride+1)*h);for(let y=0;y&lt;h;y++)zero.set(packed.subarray(y*stride,(y+1)*stride),y*(stride+1)+1);
+ const a=await deflate(zero),b=await deflate(rowsFiltered(packed,stride,h,1)),data=a.length&lt;=b.length?a:b;
+ const header=new Uint8Array(13);header.set(be(w));header.set(be(h),4);header[8]=depth;header[9]=3;
+ const colors=new Uint8Array(n*3),alpha=new Uint8Array(n);let lastAlpha=-1;palette.forEach((p,i)=&gt;{colors.set(p.slice(0,3),i*3);alpha[i]=p[3];if(p[3]!==255)lastAlpha=i;});
+ const chunks=[signature,chunk(&#39;IHDR&#39;,header),chunk(&#39;PLTE&#39;,colors)];if(lastAlpha&gt;=0)chunks.push(chunk(&#39;tRNS&#39;,alpha.slice(0,lastAlpha+1)));chunks.push(chunk(&#39;IDAT&#39;,data),chunk(&#39;IEND&#39;,new Uint8Array()));return new Blob(chunks,{type:&#39;image/png&#39;});}
+ async function encodeDirect(raw,w,h){
+ const opaque=raw.every((v,i)=&gt;i%4!==3||v===255), channels=opaque?3:4;
+ let packed=raw;if(opaque){packed=new Uint8Array(w*h*3);for(let i=0,j=0;i&lt;raw.length;i+=4,j+=3){packed[j]=raw[i];packed[j+1]=raw[i+1];packed[j+2]=raw[i+2];}}
+ const stride=w*channels, header=new Uint8Array(13);header.set(be(w));header.set(be(h),4);header[8]=8;header[9]=opaque?2:6;
+ const data=await deflate(rowsFiltered(packed,stride,h,channels));return new Blob([signature,chunk(&#39;IHDR&#39;,header),chunk(&#39;IDAT&#39;,data),chunk(&#39;IEND&#39;,new Uint8Array())],{type:&#39;image/png&#39;});
+ }
+ function score(raw,indices,palette){let error=0;for(let j=0,i=0;j&lt;indices.length;j++,i+=4){const c=palette[indices[j]],a=raw[i+3]/255,b=c[3]/255;for(let k=0;k&lt;3;k++){const d=raw[i+k]*a-c[k]*b;error+=weight[k]*d*d;}error+=2*(raw[i+3]-c[3])**2;}return error;}
+ self.onmessage=async({data})=&gt;{try{const {pixels,width,height,mode,limit}=data,rgba=new Uint8Array(pixels);let smallest=null,best=null;
+ function consider(item){if(!smallest||item.blob.size&lt;smallest.blob.size)smallest=item;if((!limit||item.blob.size&lt;=limit)&amp;&amp;(!best||item.error&lt;best.error||(item.error===best.error&amp;&amp;item.blob.size&lt;best.blob.size)))best=item;}
+ const auto=mode===&#39;auto&#39;,lossless=mode===&#39;lossless&#39;;
+ if(auto||lossless){consider({blob:await encodeDirect(rgba,width,height),exact:true,error:0,colors:0});}
+ let result=exactPalette(rgba,auto||lossless?256:Number(mode));if(result){consider({blob:await encodeIndexed(result,width,height),colors:result.palette.length,exact:true,error:0});}
+ if(best||lossless){self.postMessage(best||smallest);return;}
+ const hist=histogram(rgba),counts=auto?[1024,512,384,256,192,128,96,64,48,32,24,16]:[Number(mode)];
+ for(const count of counts){result=quantize(hist,count);const {palette,indices}=result;let blob;if(palette.length&lt;=256){blob=await encodeIndexed(result,width,height);}else{const raw=new Uint8Array(rgba.length);for(let i=0;i&lt;indices.length;i++)raw.set(palette[indices[i]],i*4);blob=await encodeDirect(raw,width,height);}
+ consider({blob,colors:palette.length,exact:false,error:score(rgba,indices,palette)});}
+ self.postMessage(best||smallest);
+ }catch(error){self.postMessage({error:error.message||String(error)});}};
+}
+const pngMetadata=new WeakMap();
+function pngMode(){return $(&#39;png-compression&#39;).value;}
+function pngIndexed(canvas,mode,limit=0){return new Promise((resolve,reject)=&gt;{if(typeof CompressionStream!==&#39;function&#39;){reject(Error(&#39;このブラウザはPNG減色圧縮に対応していません。&#39;));return;}let worker,url;try{const src=&#39;(&#39;+pngCodecWorker.toString()+&#39;)()&#39;;url=URL.createObjectURL(new Blob([src],{type:&#39;text/javascript&#39;}));worker=new Worker(url);const clean=()=&gt;{worker.terminate();URL.revokeObjectURL(url);};worker.onmessage=({data})=&gt;{clean();if(data.error)reject(Error(data.error));else resolve(data);};worker.onerror=e=&gt;{clean();reject(Error(e.message||&#39;PNG圧縮に失敗しました。&#39;));};const raw=canvas.getContext(&#39;2d&#39;).getImageData(0,0,canvas.width,canvas.height);worker.postMessage({pixels:raw.data.buffer,width:canvas.width,height:canvas.height,mode,limit},[raw.data.buffer]);}catch(e){if(worker)worker.terminate();if(url)URL.revokeObjectURL(url);reject(e);}});}
+async function encodePng(canvas,limit=0,mode=pngMode()){
+ const native=await blobFromCanvas(canvas,&#39;image/png&#39;,1);if(!native||native.type!==&#39;image/png&#39;)throw Error(&#39;PNG保存に失敗しました。&#39;);
+ const meta={width:canvas.width,height:canvas.height,method:&#39;可逆圧縮&#39;};pngMetadata.set(native,meta);
+ if(mode===&#39;resize&#39;)return native;
+ if((mode===&#39;auto&#39;||mode===&#39;lossless&#39;)&amp;&amp;(!limit||native.size&lt;=limit))return native;
+ if(typeof CompressionStream!==&#39;function&#39;)throw Error(&#39;このブラウザはPNG減色圧縮に対応していません。&#39;);
+ // Guard memory for very large images; explicit resize is still available.
+ if(canvas.width*canvas.height&gt;16000000)throw Error(&#39;PNG減色圧縮は1600万画素以内でご利用ください。&#39;);
+ const result=await pngIndexed(canvas,mode,limit);
+ if(result.blob){pngMetadata.set(result.blob,{...meta,method:result.exact?(result.colors?&#39;可逆圧縮（&#39;+result.colors+&#39;色）&#39;:&#39;可逆圧縮（最適化）&#39;):result.colors+&#39;色に減色&#39;});if((!limit||result.blob.size&lt;=limit)&amp;&amp;(mode!==&#39;lossless&#39;||result.blob.size&lt;native.size))return result.blob;}
+ if(limit)throw Error(`指定寸法のまま目標容量に収まりません（${result.blob?&#39;最小候補 &#39;+readable(result.blob.size):&#39;可逆 &#39;+readable(native.size)}）。JPEG・色数・寸法を変更してください。`);
+ return native;
+}
+function updatePngSettings(){const active=type===&#39;image/png&#39;;$(&#39;png-compression-row&#39;).classList.toggle(&#39;hidden&#39;,!active);$(&#39;png-engine-note&#39;).classList.toggle(&#39;hidden&#39;,!active);const notes={auto:&#39;指定した寸法を維持し、可逆圧縮と最大1024色〜16色の候補を比較し、目標容量内で画素差が最小の候補を選択します。容量指定なしは可逆です。&#39;,lossless:&#39;指定した寸法・色を維持します。目標容量に収まらない場合は変換を中止します。&#39;,resize:&#39;従来方式：色を維持し、目標容量まで解像度を縮小します。&#39;};$(&#39;png-engine-note&#39;).textContent=notes[pngMode()]||&#39;指定した寸法を維持し、選択した色数以下に減色します。半透明は近似される場合があります。&#39;;}
+
 async function compressPngToTarget(canvas,limit){
+ if(pngMode()!==&#39;resize&#39;)return encodePng(canvas,limit);
  let current=canvas;
  for(let attempt=0;attempt&lt;24;attempt++){
   const blob=await encodeCanvas(current,&#39;image/png&#39;,1);
@@ -2487,7 +2560,8 @@ $(&#39;convert&#39;).onclick=async()=&gt;{if(isConverting||!type||!selected.leng
  const blob=limit?await compressToTarget(canvas,type,limit,Number($(&#39;quality&#39;).value)/100):await encodeCanvas(canvas,type,Number($(&#39;quality&#39;).value)/100);
  const outName=imageZipEntryName(file,ext,usedNames);
  if(useZip)zipFiles.push({name:outName,blob});else save(blob,file.name.replace(/\.[^.]+$/,&#39;&#39;)+&#39;.&#39;+ext);
- results.push(file.name+&#39; → &#39;+readable(blob.size)+(limit?&#39;（上限 &#39;+readable(limit)+&#39;）&#39;:&#39;&#39;));ok++}catch(e){fail.push(file.name+&#39;：&#39;+e.message)}}try{
+ const pm=pngMetadata.get(blob);
+ results.push(file.name+&#39; → &#39;+readable(blob.size)+(pm?&#39;（&#39;+pm.width+&#39;×&#39;+pm.height+&#39; px・&#39;+pm.method+&#39;）&#39;:&#39;&#39;)+(limit?&#39;（上限 &#39;+readable(limit)+&#39;）&#39;:&#39;&#39;));ok++}catch(e){fail.push(file.name+&#39;：&#39;+e.message)}}try{
  if(useZip&amp;&amp;zipFiles.length){
   $(&#39;status&#39;).textContent=`ZIPを作成中 0 / ${zipFiles.length}`;
   const zip=await zipImageBlobs(zipFiles,(done,total)=&gt;{$(&#39;status&#39;).textContent=`ZIPを作成中 ${done} / ${total}`});
@@ -2507,9 +2581,9 @@ function updateImagePdfSettings(){
  for(const el of $(&#39;settings&#39;).children){
   if(el.classList.contains(&#39;settings-title&#39;)||el.id===&#39;pdf-image-options&#39;||el.id===&#39;epub-image-options&#39;)continue;
   if(documentMode)el.classList.add(&#39;hidden&#39;);
-  else if(![&#39;avif-engine-note&#39;,&#39;heic-engine-note&#39;,&#39;bmp-engine-note&#39;,&#39;tiff-engine-note&#39;,&#39;jxl-engine-note&#39;,&#39;png-engine-note&#39;].includes(el.id))el.classList.remove(&#39;hidden&#39;);
+  else if(![&#39;avif-engine-note&#39;,&#39;heic-engine-note&#39;,&#39;bmp-engine-note&#39;,&#39;tiff-engine-note&#39;,&#39;jxl-engine-note&#39;,&#39;png-engine-note&#39;,&#39;png-compression-row&#39;].includes(el.id))el.classList.remove(&#39;hidden&#39;);
  }
- $(&#39;png-engine-note&#39;).classList.toggle(&#39;hidden&#39;,documentMode||type!==&#39;image/png&#39;);
+ updatePngSettings();
  if(!documentMode)$(&#39;quality-row&#39;).classList.toggle(&#39;hidden&#39;,type===&#39;image/bmp&#39;||type===&#39;image/tiff&#39;||type===&#39;image/png&#39;);
  $(&#39;convert&#39;).textContent=pdf?&#39;PDFを作成する&#39;:epub?&#39;EPUBを作成する&#39;:&#39;画像を変換する&#39;;
  $(&#39;workspace&#39;).classList.toggle(&#39;pdf-output-selected&#39;,documentMode);

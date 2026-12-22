@@ -85,6 +85,9 @@
     // DevicePixelRatio is rounded by Gecko, so a real 20% can be
     // 0.19999999. Never reject that value and fall back to ~100%.
     const dprValid=Number.isFinite(byDpr)&&byDpr>=.19&&byDpr<=5.05;
+    // Keep the same frame reference when returning to 100% from a zoomed load.
+    if(!geckoZoomBrowser&&Math.abs(initialRatio-1)>.07&&byFrame>=.19&&byFrame<=5.05)
+      return Math.max(.2,Math.min(5,byFrame));
     if((geckoZoomBrowser&&Number.isFinite(byDpr)&&byDpr>0)||(dprZoomBrowser&&dprValid)){
       const value=Math.max(.2,Math.min(5,byDpr));
       return Math.abs(value-1)<.002?1:value;
@@ -138,6 +141,8 @@
     // v2.04: Desktop browser zoom is NOT a device switch.
     // Retain the working 100%-zoom desktop composition. Real touch tablets
     // and phones still use their individually authored device profiles.
+    // Use the unzoomed desktop window width for the whole 25–150% range.
+    if(!touch && pageZoom<=1.60 && cssWidth*pageZoom>800)return 'desktop';
     if(!touch && pageZoom>1.03){
       // v2.34: zooming narrows the CSS viewport. At meaningful widths use
       // the project's authored tablet/mobile layouts instead of reshuffling
@@ -221,7 +226,7 @@
   window.addEventListener('orientationchange',()=>requestAnimationFrame(apply),{passive:true});
   document.addEventListener('DOMContentLoaded',apply,{once:true});
 })();</script>
-<meta name="generator" content="morhirc Site Builder v3.19">
+<meta name="generator" content="morhirc Site Builder v3.20">
 <title>AtoKana | morhirc</title>
 <meta name="description" content="英数で入力してしまったローマ字を日本語変換へ">
 <link rel="canonical" href="https://morhirc.github.io/atokana/">
@@ -1997,11 +2002,8 @@ function fit(){
   // Pixel-by-pixel heuristic reflow breaks deliberate image/text/card overlays.
   const fluid=false;
   const rigidPcZoom=browserDesktop&&browserZoom>1.03&&browserZoom<=1.62;
-  // v2.47: When Chrome zooms OUT, the CSS viewport becomes wider.  An
-  // unconditional fit-to-width compensates for Chrome's zoom and leaves the
-  // visible page at ~100% size.  Reuse the fixed 100%-viewport canvas scale
-  // below 100% as well, but retain the device's authored parts and center.
-  const rigidPcZoomOut=active==='desktop'&&browserZoom<0.995&&
+  // Apply one canvas scale through 100%. Keep overflow handling separate.
+  const rigidPcBase=active==='desktop'&&browserZoom<=1.03&&
     (window.self===window.top||hostPreview)&&
     !(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1);
   const carousels=[...site.querySelectorAll('.msb-carousel')];
@@ -2096,7 +2098,7 @@ function fit(){
       ?msbBridgeTabletSize(browserZoom,available,base):null;
     const actualRatio=geckoHighZoom
       ?msbGeckoHighZoomScale(active,browserZoom,rawAvailable,base,msbGeckoZoomReference()):
-      (rigidPcZoom||rigidPcZoomOut)?originalPcScale:
+      (rigidPcZoom||rigidPcBase)?originalPcScale:
       tabletBridge!=null?tabletBridge:
       Math.max(.1,Math.min(fittingWidth/base,available/base)*zoomOutFactor);
     if(geckoHighZoom){

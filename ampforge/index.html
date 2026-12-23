@@ -8,6 +8,9 @@
   const root=document.documentElement;
   const known=['desktop','tablet','tabletLandscape','mobile'];
   const forced=root.getAttribute('data-msb-preview-device');
+  const meter=(function msbCreateZoom(){
+  'use strict';
+  const forced=document.documentElement.getAttribute('data-msb-preview-device');
   // Browser page zoom changes CSS viewport dimensions. A width-only fit() would
   // undo the user's Chrome/Edge zoom. Recover the window width at 100% using
   // the browser frame, which stays physically fixed across page-zoom changes.
@@ -101,8 +104,23 @@
     if(Number.isFinite(byFrame)&&byFrame>=.2&&byFrame<=5)return byFrame;
     return dprValid?byDpr:1;
   }
-  window.__msbBrowserZoom=browserZoom;
-  window.__msbZoomReference=()=>({gecko:geckoZoomBrowser,dprBase,dprBaseSource,initialDpr,initialInner,initialOuter,innerWidth:window.innerWidth,outerWidth:window.outerWidth,dpr:window.devicePixelRatio,zoom:browserZoom()});
+  function read(){
+    let zoom=browserZoom();
+    const width=document.documentElement.clientWidth||innerWidth;
+    const d=Number(window.devicePixelRatio);
+    if(geckoZoomBrowser&&!forced&&window.self===window.top&&width>=1024&&
+       zoom>=2.35&&d>=.75&&d<=2.25&&dprBase<.95&&
+       !(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1)){
+      dprBase=d;dprBaseSource='wide-viewport-recovery';zoom=1;
+    }
+    return Math.max(.2,Math.min(5,zoom));
+  }
+  return {read,gecko:geckoZoomBrowser,reference:()=>({zoom:read(),gecko:geckoZoomBrowser,
+    dprBase,dprBaseSource,initialDpr,initialInner,initialOuter,innerWidth:window.innerWidth,
+    outerWidth:window.outerWidth,dpr:window.devicePixelRatio})};
+ })();
+  window.__msbBrowserZoom=meter.read;
+  window.__msbZoomReference=meter.reference;
   function landscape(){
     // iPad Safari can retain a stale screen.orientation.type after rotation.
     // Prefer the physical screen dimensions / iOS legacy angle over the webpage
@@ -120,95 +138,59 @@
     if(type.indexOf('portrait')===0)return false;
     return innerWidth>innerHeight;
   }
-  function mode(){
+  const sizes={desktop:1000,tablet:720,tabletLandscape:1024,mobile:390};
+  const pcLimit=1.60, mobileStart=2.35, editorGutter=81;
+  function mode(cssWidth,pageZoom,touch){
     if(known.includes(forced))return forced;
-    const cssWidth=Math.max(0,document.documentElement.clientWidth||innerWidth);
-    // When zooming *in*, use the visible CSS viewport so the mobile/tablet
-    // authored layout reflows instead of keeping the oversized desktop canvas.
-    // When zooming *out*, preserve the existing desktop profile and scale.
-    const detectedZoom=browserZoom();
-    const pageZoom=geckoZoomBrowser&&detectedZoom>=1.595
-      ?Math.round(detectedZoom*1000)/1000:detectedZoom;
+    if(!touch){
+      const normalWidth=cssWidth*pageZoom;
+      if(pageZoom<=pcLimit&&normalWidth>800)return 'desktop';
+      if(pageZoom>1.03)return cssWidth<=560||pageZoom>=mobileStart?'mobile':'tablet';
+      return normalWidth<=520?'mobile':'tablet';
+    }
     const w=cssWidth*(pageZoom>1.03?1:pageZoom);
-    const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
     const screenW=Number(window.screen?.width)||0,screenH=Number(window.screen?.height)||0;
     // In iPad Safari split view the available webpage may become narrower than
     // a phone without the physical device changing orientation.
     const fullTablet=touch&&Math.min(screenW,screenH)>=700;
-    // Desktop browser zoom reduces CSS viewport width; use an authored layout
-    // that actually FITS it. Avoid choosing the 720px tablet profile at 650px.
-    // Keep the physical iPad orientation path below untouched.
-    // v2.04: Desktop browser zoom is NOT a device switch.
-    // Retain the working 100%-zoom desktop composition. Real touch tablets
-    // and phones still use their individually authored device profiles.
-    // Use the unzoomed desktop window width for the whole 25–150% range.
-    if(!touch && pageZoom<=1.60 && cssWidth*pageZoom>800)return 'desktop';
-    if(!touch && pageZoom>1.03){
-      // v2.34: zooming narrows the CSS viewport. At meaningful widths use
-      // the project's authored tablet/mobile layouts instead of reshuffling
-      // independent desktop pieces. The preview's explicit device selection
-      // remains authoritative via the forced profile above.
-      // v2.35: Once browser magnification makes desktop overlays unreliable,
-      // use the separately AUTHORED tablet/phone rectangles, not individual
-      // rectangle reflow. Each profile is fitted as a single stable canvas.
-      // The CSS-width limits still win on narrower physical browser windows.
-      // v2.37: Keep the authored PC layout from 100% through browser 150%.
-      // The old 1.075 zoom limit switched to tablet landscape at only 110%.
-      // A very narrow actual viewport can still use a compact device layout.
-      // Very narrow windows use the mobile profile; otherwise the 225%
-      // transitional stage still belongs to the PC composition.
-      if(cssWidth<=560)return 'mobile';
-      // v2.49: At 175% the 1024px landscape authoring canvas can no
-      // longer fit the viewport at a useful scale (on a typical PC it
-      // shrank abruptly after the 150% rigid PC zoom). Prefer the 720px
-      // authored portrait tablet canvas unless enough CSS width remains
-      // for a LANDSCAPE canvas to expand rather than contract.
-      // This is a profile-only decision: it does not rescale individual
-      // items, change authored coordinates, or touch the stable <=150% path.
-      // v2.50: Keep the authored PC composition through the two intermediate
-      // 175/200% stages. Rearrange intact overlapping groups rather than
-      // shrinking an entire tablet canvas to fit. From 250% use the authored
-      // mobile composition at natural CSS size (real browser zoom enlarges it).
-      // The 225% transitional range stays on PC until the mobile breakpoint.
-      // v2.52: The v2.50 guessed-overlap group rearrangement scattered
-      // individually authored service cards at 175 and 200 percent. Until
-      // semantic parent/child grouping exists, use the authored tablet
-      // portrait layout at those browser zoom levels. Keep the stable
-      // <=150% PC composition and >=250% mobile profile untouched.
-      if(pageZoom>=2.35){
-        if(geckoZoomBrowser&&cssWidth>=1024&&Number(window.devicePixelRatio)<=2.25){
-          // The live viewport contradicts the inferred mobile zoom. Rebase
-          // the suspicious low reference instead of locking a wide desktop
-          // into the phone profile at a normal display scale.
-          const actualDpr=Number(window.devicePixelRatio);
-          if(actualDpr>=.75&&dprBase<.95){
-            dprBase=actualDpr;dprBaseSource='wide-viewport-recovery';
-            return 'desktop';
-          }
-        }
-        return 'mobile';
-      }
-      if(pageZoom>1.60)return 'tablet';
-      if(cssWidth<=840 || pageZoom>=1.95)return 'tablet';
-      if(pageZoom<=1.60 && cssWidth>=680)return 'desktop';
-      if(cssWidth<=980 || pageZoom>=1.65)return 'tabletLandscape';
-      return 'desktop';
-    }
     if(w<=520&&!fullTablet)return 'mobile';
     // Keep tablet orientation stable when Safari temporarily narrows its viewport.
     if(fullTablet||touch&&w<=1366)return landscape()?'tabletLandscape':'tablet';
     return w<=800?'tablet':'desktop';
   }
+  // Calculate the layout once per profile update, before dispatching any events.
+  function measure(){
+    const width=root.clientWidth||innerWidth;
+    const zoom=meter.read();
+    const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
+    const profileZoom=meter.gecko&&zoom>=1.595?Math.round(zoom*1000)/1000:zoom;
+    const active=mode(width,profileZoom,touch);
+    const base=sizes[active];
+    let hosted=window.self===window.top;
+    if(!hosted){try{hosted=typeof window.parent.__msbPreviewBrowserZoom==='function'}catch{}}
+    const pc=!touch&&hosted;
+    const rigid=pc&&active==='desktop'&&profileZoom<=pcLimit;
+    const geckoHighZoom=pc&&meter.gecko&&zoom>1.605&&(active==='tablet'||active==='mobile');
+    const header=(active==='tablet'||active==='mobile'||(zoom>1.03&&width<980))?'compact':'wide';
+    return Object.freeze({
+      active,base,zoom,header,geckoHighZoom,rigidPcZoom:rigid&&zoom>1.03,
+      reflow:!touch&&zoom>1.03,
+      stageMobile:!touch&&active==='mobile'&&zoom>=mobileStart&&!geckoHighZoom,
+      bridge:!touch&&active==='tablet'&&zoom>=1.70&&zoom<mobileStart&&!geckoHighZoom,
+      scale(available){
+        if(rigid)return Math.max(.1,(available*zoom-editorGutter)/base);
+        const gutter=!touch&&active==='desktop'?editorGutter/zoom:0;
+        const fit=Math.min(available,Math.max(240,available-gutter));
+        return Math.max(.1,fit/base*(touch?Math.min(1,zoom):1));
+      }
+    });
+  }
+  let current;
+  window.__msbZoomPlan=()=>current;
   function apply(){
-    const m=mode(),w=Math.max(0,document.documentElement.clientWidth||innerWidth);
-    // Header uses the same selected profile as all page elements.
-    const header=(m==='tablet'||m==='mobile'||(browserZoom()>1.03 && w<980))?'compact':'wide';
+    current=measure();
+    const {active:m,header,reflow:desktopZoomReflow}=current;
     const changed=root.dataset.msbActive!==m||root.dataset.msbHeader!==header;
-    // Distinguish browser-zoom emulation from a physical tablet. On desktop
-    // Chrome at 175% / 200% the tablet profile must still paint full-width
-    // section backgrounds; on real iPad retain the anchored canvas approach.
-    const desktopZoomReflow=browserZoom()>1.03 &&
-      !(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1);
     root.dataset.msbZoomReflow=desktopZoomReflow?'true':'false';
     root.dataset.msbActive=m;
     root.dataset.msbHeader=header;
@@ -220,13 +202,13 @@
     if(changed)window.dispatchEvent(new Event('msb:profilechange'));
   }
   window.__msbApplyProfile=apply;
-  window.__msbActiveMode=mode;
+  window.__msbActiveMode=()=>measure().active;
   apply();
   window.addEventListener('resize',apply,{passive:true});
   window.addEventListener('orientationchange',()=>requestAnimationFrame(apply),{passive:true});
   document.addEventListener('DOMContentLoaded',apply,{once:true});
 })();</script>
-<meta name="generator" content="morhirc Site Builder v3.20">
+<meta name="generator" content="morhirc Site Builder v3.21">
 <title>AmpForge | morhirc</title>
 <meta name="description" content="オープンソースの ギターアンプシミュレータ・エフェクトプラグイン">
 <link rel="canonical" href="https://morhirc.github.io/ampforge/">
@@ -2139,22 +2121,8 @@ function fit(){
   const columnR=parseFloat(getComputedStyle(root).getPropertyValue('--msb-column-right'))||0;
   const rawAvailable=Math.max(1,(holder?.clientWidth||root.clientWidth||innerWidth)-columnL-columnR);
   const available=Math.max(240,rawAvailable);
-  const active=root.dataset.msbActive||'desktop';
-  const base=({desktop:1000,tablet:720,tabletLandscape:1024,mobile:390})[active]||1000;
-  const browserZoom=Math.max(.2,Math.min(5,Number(window.__msbBrowserZoom?.())||1));
-  let hostPreview=false;
-  if(window.self!==window.top){try{hostPreview=typeof window.parent.__msbPreviewBrowserZoom==='function'}catch{}}
-  const browserDesktop=active==='desktop'&&browserZoom>1.03&&
-    (window.self===window.top||hostPreview)&&
-    !(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1);
-  // v2.34: Preserve the individually authored part stacking at any browser zoom.
-  // Pixel-by-pixel heuristic reflow breaks deliberate image/text/card overlays.
-  const fluid=false;
-  const rigidPcZoom=browserDesktop&&browserZoom>1.03&&browserZoom<=1.62;
-  // Apply one canvas scale through 100%. Keep overflow handling separate.
-  const rigidPcBase=active==='desktop'&&browserZoom<=1.03&&
-    (window.self===window.top||hostPreview)&&
-    !(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1);
+  const plan=window.__msbZoomPlan();
+  const {active,base,zoom:browserZoom,rigidPcZoom,geckoHighZoom,stageMobile}=plan;
   const carousels=[...site.querySelectorAll('.msb-carousel')];
   const parts=[...site.querySelectorAll(':scope > .item')];
   const bands=[...site.querySelectorAll(':scope > .bg-band')];
@@ -2179,22 +2147,7 @@ function fit(){
     msbApplyCaptionZoom(car,1);
   }
   for(const prop of ['width','max-width','zoom','transform','transform-origin','margin-left','margin-right','margin-bottom','min-height'])site.style.removeProperty(prop);
-  const sourceParts=parts.map(node=>({node,y:node.offsetTop,x:node.offsetLeft,
-    w:node.offsetWidth,h:node.offsetHeight,type:node.getAttribute('data-msb-part-type')||'',
-    visible:getComputedStyle(node).display!=='none'&&getComputedStyle(node).position!=='fixed'}));
-  const sourceBands=bands.filter(node=>getComputedStyle(node).display!=='none')
-    .map(node=>({node,y:node.offsetTop,h:node.offsetHeight})).sort((a,b)=>a.y-b.y);
-  const visible=parts.filter(el=>{
-    const css=getComputedStyle(el);
-    return css.display!=='none'&&css.position!=='fixed'&&!el.classList.contains('msb-action-concealed');
-  });
-  const finePointer=!(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1);
-  const stagePc=false; // v2.52: disabled the destructive guessed-overlap PC group reflow.
-  const geckoHighZoom=finePointer&&/Firefox|Waterfox/i.test(navigator.userAgent)&&
-    (window.self===window.top||hostPreview)&&browserZoom>1.605&&
-    (active==='tablet'||active==='mobile');
-  const stageMobile=finePointer&&active==='mobile'&&browserZoom>=2.35&&!geckoHighZoom;
-  root.dataset.msbStepZoom=(stagePc||stageMobile||geckoHighZoom)?'true':'false';
+  root.dataset.msbStepZoom=(stageMobile||geckoHighZoom)?'true':'false';
   // Only the compact header's top row is capped; drawer text remains
   // natively zoomable. Clear the factor immediately on leaving this stage.
   if(geckoHighZoom){
@@ -2204,52 +2157,16 @@ function fit(){
     delete root.dataset.msbGeckoHighZoom;
     root.style.removeProperty('--msb-gecko-header-factor');
   }
-  if(stagePc){
-    msbStepReflowPc(site,sourceParts.map(e=>({...e,visible:e.visible})),sourceBands,available,browserZoom);
-    root.dataset.msbRigidPcZoom='false';
-    root.style.setProperty('--msb-pinned-menu-scale','1');
-    root.style.setProperty('--msb-pinned-menu-max-width',Math.max(40,available-24)+'px');
-    root.style.setProperty('--msb-pinned-menu-max-height',Math.max(40,innerHeight-80)+'px');
-  }else if(stageMobile){
+  if(stageMobile){
     msbStepMobile(site,available,browserZoom,rawAvailable);
     root.dataset.msbRigidPcZoom='false';
     root.style.setProperty('--msb-pinned-menu-scale',String(site.dataset.msbScale));
     root.style.setProperty('--msb-pinned-menu-max-width',Math.max(40,available-24)+'px');
     root.style.setProperty('--msb-pinned-menu-max-height',Math.max(40,innerHeight-80)+'px');
-  }else if(!fluid){
-    // Preserve each device's authored geometry as a rigid canvas. Browser
-    // zoom changes which authored profile is used, not part coordinates.
-    // Enlarging uses authored responsive device profiles rather than making
-    // an over-wide canvas. Zooming OUT must be perceptible, so keep the
-    // 100%-zoom visual width as a ceiling and center the smaller page.
-    // Never magnify individual text/images independently of overlaid shapes.
-    // v2.42: The editor's default 100% uses the available workarea minus its
-    // 28px side padding (both sides), 10px handling clearance, and the
-    // editor workarea vertical scrollbar (normally 15px). Preview 100%
-    // must use the SAME canvas geometry; the previous 1240px cap caused the
-    // preview to look ~25-35% smaller than editor 100%. Keep every authored
-    // part in the same scaled coordinate system. Do not modify project JSON.
-    // Browser Ctrl+/- changes the CSS viewport: express the fixed editor
-    // workspace gutter in CSS px to avoid unnecessarily shrinking the view
-    // at 125-150%. Fitting a full-width canvas naturally limits further visual
-    // magnification; at higher zoom the authored device profile must reflow.
-    const desktopBrowser=!(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1);
-    const zoomOutFactor=desktopBrowser?1:Math.min(1,browserZoom);
-    const editorGutter=desktopBrowser&&active==='desktop'?81/Math.max(.2,browserZoom):0;
-    const fittingWidth=Math.max(240,available-editorGutter);
-    // v2.44: 110–150% is a RIGID zoom of the complete, authored PC canvas.
-    // Browser zoom reduces the CSS viewport, so reconstruct the 100% canvas
-    // scale from the unzoomed physical width instead of shrinking to fit.
-    // No per-part text resizing or collision reflow.  Center the complete
-    // canvas; if it exceeds the viewport, initially show its middle.
-    const originalPcScale=Math.max(.1,(available*browserZoom-81)/base);
-    const tabletBridge=!geckoHighZoom&&active==='tablet'&&finePointer&&browserZoom>=1.70&&browserZoom<2.35
-      ?msbBridgeTabletSize(browserZoom,available,base):null;
+  }else{
     const actualRatio=geckoHighZoom
-      ?msbGeckoHighZoomScale(active,browserZoom,rawAvailable,base,msbGeckoZoomReference()):
-      (rigidPcZoom||rigidPcBase)?originalPcScale:
-      tabletBridge!=null?tabletBridge:
-      Math.max(.1,Math.min(fittingWidth/base,available/base)*zoomOutFactor);
+      ?msbGeckoHighZoomScale(active,browserZoom,rawAvailable,base,msbGeckoZoomReference())
+      :(plan.bridge?msbBridgeTabletSize(browserZoom,available,base):null)??plan.scale(available);
     if(geckoHighZoom){
       site.style.setProperty('width',base+'px','important');
       site.style.setProperty('max-width','none','important');
@@ -2266,227 +2183,12 @@ function fit(){
     site.style.marginRight='0';
     site.style.marginBottom=((actualRatio-1)*site.offsetHeight)+'px';
     root.dataset.msbRigidPcZoom=rigidPcZoom?'true':'false';
-    // The original independent text resizing was retired because it broke
-    // layered icons, labels and cards. The whole canvas shares one scale.
-    if(false && browserDesktop&&browserZoom>=1.08&&browserZoom<1.35){ // retired: independent text zoom caused 110% overlaps
-      // v2.09: match browser zoom continuously; the former 1.12 cap flattened 110-125%.
-      const factor=browserZoom;
-      for(const el of visible){
-        if(!/^(?:heading|text|button)$/.test(el.getAttribute('data-msb-part-type')||''))continue;
-        const t=el.querySelector('.txt.view-desktop');
-        if(!t)continue;
-        msbApplyTextZoom(t,factor);
-        if(el.getAttribute('data-msb-part-type')==='heading'&&!t.textContent.includes(String.fromCharCode(10))){
-          const origX=el.offsetLeft, origW=el.offsetWidth;
-          const expanded=Math.min(available,origW*factor*1.02);
-          el.style.left=Math.max(0,origX-(expanded-origW)/2)+'px';
-          el.style.width=expanded+'px';
-        }
-        // Avoid clipping any newly wrapped lines. Do not change coordinates.
-        const needed=Math.ceil(t.scrollHeight||0)+5;
-        if(needed>el.offsetHeight)el.style.height=needed+'px';
-      }
-      // v2.09: 3 slides at 100%, 2.8 at 110%, 2.5 at 125%, 2 at 150%.
-      // Unlike a 3/2/1 step change, physical picture width grows with zoom.
-      for(const car of carousels){
-        const authored=Math.max(1,Number(getComputedStyle(car).getPropertyValue('--msb-car-desktop'))||3);
-        car.style.setProperty('--msb-car-visible',String(Math.min(authored,Math.max(1,5-2*browserZoom))));
-        msbSetCaptionForVisualZoom(car,available,base,browserZoom,actualRatio*browserZoom);
-      }
-    }
     site.dataset.msbScale=String(actualRatio);
     root.style.setProperty('--msb-pinned-menu-scale',String(actualRatio));
     root.style.setProperty('--msb-pinned-menu-max-width',Math.max(40,Math.floor((available-24)/actualRatio))+'px');
     root.style.setProperty('--msb-pinned-menu-max-height',Math.max(40,Math.floor((innerHeight-80)/actualRatio))+'px');
-  }else{
-    // Reflow authored desktop rectangles, without transform:scale(). Browser
-    // zoom now enlarges text and images natively. The original project JSON is
-    // never modified, and the layout is recomputed from the CSS on every resize.
-    root.dataset.msbFluidZoom='true';
-    site.dataset.msbFluid='true';
-    site.dataset.msbScale='1';
-    site.style.zoom='1';
-    site.style.transform='none';
-    site.style.margin='0 auto';
-    site.style.setProperty('width',available+'px','important');
-    site.style.setProperty('max-width','none','important');
-    const sourceHeight=site.offsetHeight;
-    const sourceBands=bands.filter(b=>getComputedStyle(b).display!=='none').map(b=>({node:b,y:b.offsetTop,h:b.offsetHeight})).sort((a,b)=>a.y-b.y);
-    const data=visible.map(el=>({node:el,x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight,type:el.getAttribute('data-msb-part-type')||''}));
-    const pad=available<=420?14:available<=700?18:26;
-    const gap=available<=700?16:22;
-    // Switch to a single visual column before 250%, so 200% enlarges
-    // individual services rather than keeping the two-column size.
-    const cols=available<=700||browserZoom>=1.7?1:2;
-    root.dataset.msbFluidColumns=String(cols);
-    function font(el,multiplier){
-      for(const text of el.querySelectorAll('.txt.view-desktop')){
-        if(!msbFontSizes.has(text))msbFontSizes.set(text,text.style.fontSize||'');
-        const size=parseFloat(msbFontSizes.get(text));
-        if(size>0)text.style.fontSize=(size*multiplier).toFixed(2)+'px';
-      }
-    }
-    function put(e,x,y,w,h){
-      e.node.style.left=Math.round(x)+'px';e.node.style.top=Math.round(y)+'px';
-      e.node.style.width=Math.max(1,Math.round(w))+'px';
-      e.node.style.height=Math.max(1,Math.round(h))+'px';
-    }
-    function naturalHeight(e){
-      if(e.type==='heading'||e.type==='text'||e.type==='button'){
-        const t=e.node.querySelector('.txt.view-desktop');
-        if(t){
-          const tcss=getComputedStyle(t);
-          const minH=Math.ceil(t.scrollHeight||0);
-          return Math.max(24,minH+6,parseFloat(tcss.fontSize)*1.3||0);
-        }
-      }
-      return 0;
-    }
-    const sections=sourceBands.length?sourceBands:[{node:null,y:0,h:sourceHeight}];
-    // Keep any part in a section even if it extends slightly beyond the authored boundary.
-    function sectionIndex(e){
-      for(let i=sections.length-1;i>=0;i--)if(e.y>=sections[i].y-2)return i;
-      return 0;
-    }
-    const bySection=sections.map(()=>[]);
-    for(const e of data)bySection[sectionIndex(e)].push(e);
-    let outputY=0;
-    if(available>950){
-      // Wide zoom: increase typography rather than shrink the whole page.
-      const f=available/base;
-      for(let i=0;i<sections.length;i++){
-        const sec=sections[i];
-        if(sec.node){sec.node.style.top=(outputY)+'px';sec.node.style.height=Math.ceil(sec.h*f)+'px';}
-        for(const e of bySection[i]){
-          put(e,e.x*f,outputY+(e.y-sec.y)*f,e.w*f,e.h*f);
-          if(e.type==='heading'&&browserZoom<2.5){
-            const oldW=e.node.offsetWidth, center=e.node.offsetLeft+oldW/2;
-            const enlarged=Math.min(available*.84,oldW*1.18);
-            e.node.style.width=enlarged+'px';
-            e.node.style.left=Math.max(0,center-enlarged/2)+'px';
-          }
-          if(e.type==='heading'){
-            font(e.node,browserZoom<2.5?browserZoom:1.07);
-            const title=e.node.querySelector('.txt.view-desktop');
-            if(title && !title.textContent.includes(String.fromCharCode(10)) && e.h<=100){
-              const oldWhite=title.style.whiteSpace,oldWrap=title.style.overflowWrap;
-              title.style.whiteSpace='nowrap';title.style.overflowWrap='normal';
-              const required=title.scrollWidth,limit=e.node.offsetWidth-8;
-              if(required>limit&&limit>30){
-                const size=parseFloat(title.style.fontSize);
-                title.style.fontSize=Math.max(8,size*limit/required*.985).toFixed(2)+'px';
-              }
-              title.style.whiteSpace=oldWhite;title.style.overflowWrap=oldWrap;
-            }
-          }else if(e.type==='text')font(e.node,browserZoom<2.5?browserZoom:1.18);
-          const need=naturalHeight(e);
-          if(need>e.h*f)e.node.style.height=Math.ceil(need)+'px';
-        }
-        const extent=Math.max(0,...bySection[i].map(e=>(e.node.offsetTop+e.node.offsetHeight)-outputY));
-        const height=Math.max(Math.ceil(sec.h*f),extent+pad);
-        if(sec.node)sec.node.style.height=height+'px';
-        outputY+=height;
-      }
-    }else{
-      // Tablet/phone-like zoom: derive columns from the actual desktop
-      // positions, preserving left/right content pairing where possible.
-      for(let i=0;i<sections.length;i++){
-        const sec=sections[i],els=bySection[i],top=outputY;
-        let y=top+pad;
-        const headLimit=sec.y+Math.min(135,sec.h*.22);
-        const heads=els.filter(e=>e.y<=headLimit&&(e.type==='heading'||e.type==='line'));
-        const body=els.filter(e=>!heads.includes(e));
-        // Decorative rules are optional at narrow widths; do not let them
-        // consume full columns or collide with the associated heading.
-        for(const e of els.filter(e=>e.type==='line'))e.node.style.setProperty('display','none','important');
-        for(const e of heads.filter(e=>e.type==='heading').sort((a,b)=>a.y-b.y)){
-          const h=Math.max(e.h,Math.ceil(1.55*(parseFloat(getComputedStyle(e.node.querySelector('.txt.view-desktop')||e.node).fontSize)||25)));
-          put(e,pad,y,available-2*pad,h);font(e.node,browserZoom<2.5?browserZoom:1);
-          const needed=Math.max(h,naturalHeight(e));
-          if(needed>h)e.node.style.height=Math.ceil(needed)+'px';
-          y+=needed+18;
-        }
-        const valid=body.filter(e=>e.type!=='line');
-        // Positional grouping: text/labels below an image in the same column
-        // stay with that image instead of being split into another grid row.
-        const tracks=[];
-        for(const e of valid.slice().sort((a,b)=>(a.x+a.w/2)-(b.x+b.w/2)||a.y-b.y)){
-          const mid=e.x+e.w/2;
-          let track=tracks.filter(t=>Math.abs(t.center-mid)<175).sort((a,b)=>Math.abs(a.center-mid)-Math.abs(b.center-mid))[0];
-          if(!track){track={center:mid,els:[]};tracks.push(track)}
-          track.els.push(e);
-          track.center=track.els.reduce((s,z)=>s+z.x+z.w/2,0)/track.els.length;
-        }
-        tracks.sort((a,b)=>Math.min(...a.els.map(e=>e.y))-Math.min(...b.els.map(e=>e.y))||a.center-b.center);
-        const size=Math.max(1,Math.min(cols,tracks.length));
-        const colW=(available-2*pad-gap*(size-1))/size;
-        for(let k=0;k<tracks.length;k+=size){
-          const row=tracks.slice(k,k+size);
-          let rowH=0;
-          for(let ci=0;ci<row.length;ci++){
-            const track=row[ci],bx=pad+ci*(colW+gap);
-            const ordered=track.els.sort((a,b)=>a.y-b.y||a.x-b.x);
-            let localY=y,lastBottom=null,lastBaseBottom=null;
-            for(const e of ordered){
-              const w=e.type==='carousel'?colW:Math.min(colW,Math.max(e.w,Math.min(colW,e.w*1.18)));
-              const h=e.type==='carousel'?Math.max(cols===1?205:240,e.h*w/Math.max(e.w,1)):
-                (e.type==='image'||e.type==='video')?Math.max(55,e.h*w/Math.max(e.w,1)):Math.max(e.h,24);
-              let before=0;
-              if(lastBottom!==null){
-                const raw=e.y-lastBaseBottom;
-                before=Math.max(6,Math.min(28,raw));
-              }
-              localY+=before;
-              put(e,bx+(colW-w)/2,localY,w,h);
-              if(browserZoom<2.5&&(e.type==='heading'||e.type==='text'))font(e.node,browserZoom);
-              const need=naturalHeight(e);
-              if(need>h)e.node.style.height=Math.ceil(need)+'px';
-              localY+=e.node.offsetHeight;
-              lastBottom=localY;
-              lastBaseBottom=e.y+e.h;
-            }
-            rowH=Math.max(rowH,localY-y);
-          }
-          y+=rowH+gap;
-        }
-        const height=Math.max(y-top+pad,els.length?75:Math.min(Math.max(sec.h,80),230));
-        if(sec.node){sec.node.style.top=top+'px';sec.node.style.height=Math.ceil(height)+'px';}
-        outputY+=height;
-      }
-    }
-    if(browserZoom<2.5){
-      for(const car of carousels){
-        const authored=Math.max(1,Number(getComputedStyle(car).getPropertyValue('--msb-car-desktop'))||3);
-        car.style.setProperty('--msb-car-visible',String(Math.min(authored,Math.max(1,5-2*browserZoom))));
-        msbSetCaptionForVisualZoom(car,available,base,browserZoom,browserZoom);
-      }
-    }
-    site.style.minHeight=Math.max(1,Math.ceil(outputY))+'px';
-    root.style.setProperty('--msb-pinned-menu-scale','1');
-    root.style.setProperty('--msb-pinned-menu-max-width',Math.max(40,available-24)+'px');
-    root.style.setProperty('--msb-pinned-menu-max-height',Math.max(40,innerHeight-80)+'px');
   }
-  // At intermediate zoom levels, newly wrapped headings are taller than
-  // their authored boxes. Shift following content, never undo magnification.
-  if(false && browserDesktop&&browserZoom>1.03){ // retired: displacement of layered parts
-    if(!fluid){
-      const scale=Number(site.dataset.msbScale)||1;
-      site.style.marginBottom=((scale-1)*site.offsetHeight)+'px';
-    }
-  }
-  // v2.43: magnified desktop pages retain their authored X coordinates and
-  // layer ordering, but text wraps and subsequent rows/sections move vertically.
-  // Never activate this on manually selected tablet/mobile previews.
-  // v2.44: For 100–150% there is only ONE scale for the whole page:
-  // background, photos, typography, and overlays never move independently.
-  // Keep the v2.43 grouped-reflow helper disabled for rigid PC zoom.
-  if(!fluid && browserDesktop && browserZoom<=1.62 && !rigidPcZoom){
-    msbReflowAuthoredOverlays(site,sourceParts,sourceBands,browserZoom);
-    const scale=Number(site.dataset.msbScale)||1;
-    site.style.marginBottom=((scale-1)*site.offsetHeight)+'px';
-  }else{
-    root.dataset.msbGroupedReflow='false';
-  }
+  root.dataset.msbGroupedReflow='false';
   if(root.dataset.msbStepZoom==='true'){
     document.getElementById('msb-rigid-scroll-extent')?.remove();
     document.body.style.setProperty('overflow-x','clip','important');
